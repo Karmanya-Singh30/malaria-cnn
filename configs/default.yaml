@@ -1,0 +1,48 @@
+# Default configuration. Every value can be overridden from the command line (see README).
+seed: 42
+
+data:
+  dir: data/cell_images            # folder that contains Parasitized/ and Uninfected/
+  image_size: 64                   # square input resolution (pixels)
+  split_ratios: {train: 0.70, val: 0.15, test: 0.15}
+  # Cell filenames start with a slide/patient token such as "C33P1thinF_..." or "C1_thinF_...".
+  # The leading "C<number>" is used as a grouping key so that cells from one patient never
+  # appear in two splits. This is a filename heuristic; see README "Data leakage".
+  group_regex: '^(C\d+)'
+  min_group_coverage: 0.9          # fall back to image-level split if fewer filenames match
+  drop_cross_split_duplicates: true
+  cache_in_memory: true            # caches resized uint8 images (about 12 KB each at 64x64)
+
+paths:
+  models_dir: models
+  outputs_dir: outputs
+
+augmentation:                      # training set only
+  flip: true                       # random horizontal + vertical flips (cells have no canonical orientation)
+  rotation_factor: 0.04            # fraction of a full turn -> about +/-14 degrees
+  zoom_factor: 0.10
+  brightness_factor: 0.10
+
+model:
+  name: cnn                        # cnn | mobilenetv2
+  filters: [16, 32, 64, 128]
+  convs_per_block: 2
+  dropout: 0.3
+  l2: 0.0001
+  mobilenet_weights: imagenet      # imagenet | none  (imagenet needs internet on first use)
+  mobilenet_trainable_base: false
+
+training:
+  epochs: 30
+  batch_size: 64
+  learning_rate: 0.001
+  early_stopping_patience: 6
+  reduce_lr_patience: 3
+  reduce_lr_factor: 0.5
+  min_learning_rate: 0.00001
+
+evaluation:
+  threshold: 0.5
+  latency_warmup: 10
+  latency_runs: 100
+  gradcam_samples: 8

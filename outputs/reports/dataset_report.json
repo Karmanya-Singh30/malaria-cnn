@@ -1,0 +1,66 @@
+{
+  "dataset_root": "data\\cell_images",
+  "summary": {
+    "n_images": 27558,
+    "class_counts": {
+      "Uninfected": 13779,
+      "Parasitized": 13779
+    },
+    "n_groups": 200,
+    "group_match_fraction": 1.0,
+    "exact_duplicate_files": 0,
+    "exact_duplicate_distinct_hashes": 0,
+    "width_min_mean_max": [
+      46,
+      132.48715436533857,
+      394
+    ],
+    "height_min_mean_max": [
+      40,
+      132.9834530807751,
+      385
+    ]
+  },
+  "unreadable_files": [],
+  "split_preview": {
+    "method": "grouped_stratified",
+    "seed": 42,
+    "target_ratios": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    },
+    "group_match_fraction": 1.0,
+    "per_split": {
+      "train": {
+        "n_images": 19036,
+        "ratio": 0.69076130343276,
+        "n_groups": 139,
+        "class_counts": {
+          "Uninfected": 9584,
+          "Parasitized": 9452
+        }
+      },
+      "val": {
+        "n_images": 4415,
+        "ratio": 0.1602075622323826,
+        "n_groups": 30,
+        "class_counts": {
+          "Uninfected": 2073,
+          "Parasitized": 2342
+        }
+      },
+      "test": {
+        "n_images": 4107,
+        "ratio": 0.1490311343348574,
+        "n_groups": 31,
+        "class_counts": {
+          "Uninfected": 2122,
+          "Parasitized": 1985
+        }
+      }
+    }
+  },
+  "cross_split_exact_duplicates_that_would_be_removed": 0,
+  "cross_split_possible_near_duplicates(dhash)": 135
+}

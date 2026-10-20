@@ -1,0 +1,70 @@
+{
+  "run_name": "malaria_cnn",
+  "keras_file_size_bytes": 3673171,
+  "hardware": {
+    "platform": "Windows-11-10.0.22631-SP0",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "cpu_count": 16,
+    "python": "3.12.4",
+    "tensorflow": "2.18.0",
+    "device": "CPU only (TensorFlow found no GPU)"
+  },
+  "variants": {
+    "float32": {
+      "file_size_bytes": 1180684,
+      "path": "C:\\Users\\Karmanya\\Downloads\\malaria-cnn (2)\\malaria-cnn\\models\\malaria_cnn_float32.tflite",
+      "metrics": {
+        "accuracy": 0.9637204772339908,
+        "precision_parasitized": 0.9801255230125523,
+        "recall_sensitivity_parasitized": 0.944080604534005,
+        "specificity_uninfected": 0.9820923656927427,
+        "f1_parasitized": 0.9617654606107263,
+        "roc_auc": 0.987694941087373
+      },
+      "latency_median_ms": 1.2600999980350025,
+      "latency_runs": 100
+    },
+    "dynamic_range_int8": {
+      "file_size_bytes": 308472,
+      "path": "C:\\Users\\Karmanya\\Downloads\\malaria-cnn (2)\\malaria-cnn\\models\\malaria_cnn_dynamic_range_int8.tflite",
+      "metrics": {
+        "accuracy": 0.9634769905040176,
+        "precision_parasitized": 0.9801151229722659,
+        "recall_sensitivity_parasitized": 0.9435768261964735,
+        "specificity_uninfected": 0.9820923656927427,
+        "f1_parasitized": 0.9614989733059548,
+        "roc_auc": 0.9876467474009833
+      },
+      "latency_median_ms": 0.5657999972754624,
+      "latency_runs": 100
+    },
+    "float16": {
+      "file_size_bytes": 595500,
+      "path": "C:\\Users\\Karmanya\\Downloads\\malaria-cnn (2)\\malaria-cnn\\models\\malaria_cnn_float16.tflite",
+      "metrics": {
+        "accuracy": 0.9637204772339908,
+        "precision_parasitized": 0.9801255230125523,
+        "recall_sensitivity_parasitized": 0.944080604534005,
+        "specificity_uninfected": 0.9820923656927427,
+        "f1_parasitized": 0.9617654606107263,
+        "roc_auc": 0.9876920921995076
+      },
+      "latency_median_ms": 1.153350000095088,
+      "latency_runs": 100
+    },
+    "full_integer_int8": {
+      "file_size_bytes": 313984,
+      "path": "C:\\Users\\Karmanya\\Downloads\\malaria-cnn (2)\\malaria-cnn\\models\\malaria_cnn_full_integer_int8.tflite",
+      "metrics": {
+        "accuracy": 0.9644509374239104,
+        "precision_parasitized": 0.9801566579634464,
+        "recall_sensitivity_parasitized": 0.9455919395465995,
+        "specificity_uninfected": 0.9820923656927427,
+        "f1_parasitized": 0.9625641025641026,
+        "roc_auc": 0.987666452208719
+      },
+      "latency_median_ms": 0.4912000003969297,
+      "latency_runs": 100
+    }
+  }
+}

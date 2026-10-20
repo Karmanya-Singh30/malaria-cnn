@@ -1,0 +1,15 @@
+{
+  "elapsed_minutes": 37.1,
+  "dev_fraction": null,
+  "steps": {
+    "preflight": "ok",
+    "check_dataset": "ok",
+    "train_cnn": "ok",
+    "evaluate_cnn": "ok",
+    "tflite": "ok",
+    "baseline_train": "ok",
+    "baseline_evaluate": "ok",
+    "baseline": "ok",
+    "report": "ok"
+  }
+}

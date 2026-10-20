@@ -1,0 +1,137 @@
+{
+  "run_name": "malaria_cnn",
+  "model": "lightweight_cnn",
+  "model_path": "C:\\Users\\Karmanya\\Downloads\\malaria-cnn (2)\\malaria-cnn\\models\\malaria_cnn.keras",
+  "history_csv": "C:\\Users\\Karmanya\\Downloads\\malaria-cnn (2)\\malaria-cnn\\outputs\\reports\\malaria_cnn_history.csv",
+  "seed": 42,
+  "config": {
+    "seed": 42,
+    "data": {
+      "dir": "data/cell_images",
+      "image_size": 64,
+      "split_ratios": {
+        "train": 0.7,
+        "val": 0.15,
+        "test": 0.15
+      },
+      "group_regex": "^(C\\d+)",
+      "min_group_coverage": 0.9,
+      "drop_cross_split_duplicates": true,
+      "cache_in_memory": true
+    },
+    "paths": {
+      "models_dir": "models",
+      "outputs_dir": "outputs"
+    },
+    "augmentation": {
+      "flip": true,
+      "rotation_factor": 0.04,
+      "zoom_factor": 0.1,
+      "brightness_factor": 0.1
+    },
+    "model": {
+      "name": "cnn",
+      "filters": [
+        16,
+        32,
+        64,
+        128
+      ],
+      "convs_per_block": 2,
+      "dropout": 0.3,
+      "l2": 0.0001,
+      "mobilenet_weights": "imagenet",
+      "mobilenet_trainable_base": false
+    },
+    "training": {
+      "epochs": 30,
+      "batch_size": 64,
+      "learning_rate": 0.001,
+      "early_stopping_patience": 6,
+      "reduce_lr_patience": 3,
+      "reduce_lr_factor": 0.5,
+      "min_learning_rate": 1e-05
+    },
+    "evaluation": {
+      "threshold": 0.5,
+      "latency_warmup": 10,
+      "latency_runs": 100,
+      "gradcam_samples": 8
+    }
+  },
+  "parameters": {
+    "total": 295089,
+    "trainable": 294129,
+    "non_trainable": 960
+  },
+  "epochs_requested": 30,
+  "epochs_run": 22,
+  "best_epoch_by_val_loss": 16,
+  "best_val_metrics": {
+    "val_accuracy": 0.9438278675079346,
+    "val_auc": 0.9868683815002441,
+    "val_loss": 0.16840186715126038,
+    "val_precision": 0.9733272790908813,
+    "val_recall": 0.9192997217178345
+  },
+  "training_seconds": 1440.3,
+  "class_weight": null,
+  "split": {
+    "method": "grouped_stratified",
+    "seed": 42,
+    "target_ratios": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    },
+    "group_match_fraction": 1.0,
+    "per_split": {
+      "train": {
+        "n_images": 19036,
+        "ratio": 0.69076130343276,
+        "n_groups": 139,
+        "class_counts": {
+          "Uninfected": 9584,
+          "Parasitized": 9452
+        }
+      },
+      "val": {
+        "n_images": 4415,
+        "ratio": 0.1602075622323826,
+        "n_groups": 30,
+        "class_counts": {
+          "Uninfected": 2073,
+          "Parasitized": 2342
+        }
+      },
+      "test": {
+        "n_images": 4107,
+        "ratio": 0.1490311343348574,
+        "n_groups": 31,
+        "class_counts": {
+          "Uninfected": 2122,
+          "Parasitized": 1985
+        }
+      }
+    },
+    "unreadable_excluded": 0,
+    "cross_split_duplicates_removed": 0,
+    "final_counts": {
+      "train": 19036,
+      "val": 4415,
+      "test": 4107
+    },
+    "split_file": "C:\\Users\\Karmanya\\Downloads\\malaria-cnn (2)\\malaria-cnn\\outputs\\reports\\splits_seed42.csv",
+    "split_file_sha256": "ab1de480a7b082cb1f6e857e2acd0a9402593571fd6118ce8f76ce54487a0d20",
+    "mode": "full"
+  },
+  "hardware": {
+    "platform": "Windows-11-10.0.22631-SP0",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "cpu_count": 16,
+    "python": "3.12.4",
+    "tensorflow": "2.18.0",
+    "device": "CPU only (TensorFlow found no GPU)"
+  },
+  "smoke_run": false
+}

@@ -1,0 +1,35 @@
+# Data and model artifacts (never commit the dataset or trained weights)
+data/*
+!data/README.md
+models/*
+!models/README.md
+outputs/smoke/
+outputs/**/*.keras
+outputs/**/*.tflite
+*.keras
+*.h5
+*.tflite
+*.zip
+
+# Environments, caches, secrets
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+*.key
+secrets.toml
+.streamlit/secrets.toml
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+outputs/logs/
+subset/
+outputs/_to_delete/
+outputs/_backup/

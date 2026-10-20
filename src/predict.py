@@ -1,0 +1,98 @@
+"""Loading a trained model and predicting on a single image."""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, UnidentifiedImageError
+
+from src.data_loader import CLASS_NAMES
+
+logger = logging.getLogger(__name__)
+
+
+class ModelNotFoundError(FileNotFoundError):
+    """The trained model file does not exist."""
+
+
+class ModelLoadError(RuntimeError):
+    """The model file exists but could not be deserialised."""
+
+
+class InvalidImageError(ValueError):
+    """The input could not be interpreted as an RGB image."""
+
+
+@dataclass(frozen=True)
+class Prediction:
+    label: str                    # "Parasitized" or "Uninfected"
+    probability_parasitized: float
+    confidence: float             # probability of the *predicted* class
+    threshold: float
+
+
+def load_trained_model(path: str | Path):
+    """Load a saved Keras model (inference only) with clear error messages."""
+    import keras
+
+    path = Path(path)
+    if not path.is_file():
+        raise ModelNotFoundError(
+            f"Trained model not found: {path}\nTrain one first: python -m src.train --data-dir <dataset folder>"
+        )
+    try:
+        return keras.saving.load_model(path, compile=False)
+    except Exception as exc:  # noqa: BLE001 - re-raised with context
+        raise ModelLoadError(
+            f"Could not load {path}: {exc}\nThe file may be corrupted or saved with an incompatible Keras version "
+            "(see requirements.txt). Re-train or restore the file."
+        ) from exc
+
+
+def model_image_size(model) -> int:
+    shape = model.input_shape
+    return int(shape[1])
+
+
+def to_pil(source: str | Path | Image.Image | bytes) -> Image.Image:
+    """Open a path / bytes-like upload / PIL image as RGB, raising InvalidImageError on failure."""
+    try:
+        if isinstance(source, Image.Image):
+            img = source
+        elif isinstance(source, (str, Path)):
+            if not Path(source).is_file():
+                raise InvalidImageError(f"Image file not found: {source}")
+            img = Image.open(source)
+        else:
+            import io
+
+            img = Image.open(io.BytesIO(source))
+        return img.convert("RGB")
+    except InvalidImageError:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError) as exc:
+        raise InvalidImageError(f"Not a valid image: {exc}") from exc
+
+
+def pil_to_array(image: Image.Image, image_size: int) -> np.ndarray:
+    """Resize like the training pipeline (bilinear) -> float32 array in [0, 255], shape (H, W, 3)."""
+    resized = image.convert("RGB").resize((image_size, image_size), Image.Resampling.BILINEAR)
+    return np.asarray(resized, dtype=np.float32)
+
+
+def predict_image(model, source, threshold: float = 0.5) -> Prediction:
+    """Predict Parasitized/Uninfected for one image using the trained model."""
+    image = to_pil(source)
+    x = pil_to_array(image, model_image_size(model))[None, ...]
+    prob = float(np.asarray(model(x, training=False)).reshape(-1)[0])
+    if not np.isfinite(prob):
+        raise RuntimeError("Model produced a non-finite probability.")
+    index = int(prob >= threshold)
+    return Prediction(
+        label=CLASS_NAMES[index],
+        probability_parasitized=prob,
+        confidence=prob if index == 1 else 1.0 - prob,
+        threshold=threshold,
+    )

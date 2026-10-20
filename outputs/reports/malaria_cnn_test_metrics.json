@@ -1,0 +1,88 @@
+{
+  "run_name": "malaria_cnn",
+  "model_file": "C:\\Users\\Karmanya\\Downloads\\malaria-cnn (2)\\malaria-cnn\\models\\malaria_cnn.keras",
+  "split_file": "C:\\Users\\Karmanya\\Downloads\\malaria-cnn (2)\\malaria-cnn\\outputs\\reports\\splits_seed42.csv",
+  "split_file_sha256": "ab1de480a7b082cb1f6e857e2acd0a9402593571fd6118ce8f76ce54487a0d20",
+  "test_metrics": {
+    "threshold": 0.5,
+    "n_samples": 4107,
+    "accuracy": 0.9637204772339908,
+    "precision_parasitized": 0.9801255230125523,
+    "recall_sensitivity_parasitized": 0.944080604534005,
+    "specificity_uninfected": 0.9820923656927427,
+    "f1_parasitized": 0.9617654606107263,
+    "roc_auc": 0.9877103725633105,
+    "roc_auc_note": null,
+    "confusion_matrix": {
+      "labels": [
+        "Uninfected",
+        "Parasitized"
+      ],
+      "matrix": [
+        [
+          2084,
+          38
+        ],
+        [
+          111,
+          1874
+        ]
+      ],
+      "tn": 2084,
+      "fp": 38,
+      "fn": 111,
+      "tp": 1874
+    },
+    "classification_report": {
+      "Uninfected": {
+        "precision": 0.9494305239179954,
+        "recall": 0.9820923656927427,
+        "f1-score": 0.965485290711142,
+        "support": 2122.0
+      },
+      "Parasitized": {
+        "precision": 0.9801255230125523,
+        "recall": 0.944080604534005,
+        "f1-score": 0.9617654606107262,
+        "support": 1985.0
+      },
+      "accuracy": 0.9637204772339908,
+      "macro avg": {
+        "precision": 0.9647780234652739,
+        "recall": 0.9630864851133738,
+        "f1-score": 0.9636253756609341,
+        "support": 4107.0
+      },
+      "weighted avg": {
+        "precision": 0.9642660664557835,
+        "recall": 0.9637204772339908,
+        "f1-score": 0.9636874181157378,
+        "support": 4107.0
+      }
+    }
+  },
+  "parameters": {
+    "total": 295089,
+    "trainable": 294129,
+    "non_trainable": 960
+  },
+  "model_file_size_bytes": 3673171,
+  "latency": {
+    "batch_size": 1,
+    "warmup_runs": 10,
+    "timed_runs": 100,
+    "mean_ms": 20.63037500032806,
+    "median_ms": 20.207450001180405,
+    "p95_ms": 28.76659499997913,
+    "hardware": {
+      "platform": "Windows-11-10.0.22631-SP0",
+      "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+      "cpu_count": 16,
+      "python": "3.12.4",
+      "tensorflow": "2.18.0",
+      "device": "CPU only (TensorFlow found no GPU)"
+    },
+    "procedure": "model(x, training=False) on one preprocessed test image; time.perf_counter around each call"
+  },
+  "smoke_run": false
+}
