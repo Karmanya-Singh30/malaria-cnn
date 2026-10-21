@@ -31,3 +31,20 @@
 | App preprocessing = training | TF bilinear antialias resize + round to uint8 | `pil_to_array` uses exactly that; Grad-CAM calls `pil_to_array` | PASS |
 
 No code or weights changed in Phase 1.
+
+# Phase 5 - test and debug
+
+| Check | Result |
+|---|---|
+| `python -m pytest -q` | 41 passed (38 + 3 new tests) |
+| `.\.venv\Scripts\python -m pytest -q` | 41 passed |
+| `verify_model.py` after code changes | 4,107 / 4,107 same class, max diff 0.00000 |
+| START_APP.bat | starts on localhost:8501 |
+| Samples 1-6 | 99.9% P / 0.8% U / 98.9% P / 3.1% U / 49.6% U (known P, flagged wrong) / 53.3% P (known U, flagged wrong); Grad-CAM shows 3 images each |
+| Threshold slider (keyboard) | 0.45 flips cell 5 to Parasitized; Home clamps to 0.05, End to 0.95, with the "lowest/highest allowed cut-off" note |
+| Upload (real PNG) | Uninfected 0.8%, Grad-CAM shown, tile selection cleared |
+| Bad file (8 random bytes as .png) | "This file couldn't be read as an image." with recovery text |
+| Expanders | both open; Model file with `models\README.md` shows "The model file couldn't be loaded." |
+| Web reader, 3 tabs | Reader, Inside the network, Test results all render; no console errors; no horizontal scroll at 1280 or 375 |
+| Bug found and fixed | Web reader had no charset, so quotes showed as "â€œ". Added doctype + `<meta charset="utf-8">`. |
+| Console | Only `ERR_CONNECTION_REFUSED` lines logged while the app was being restarted; none after. |
