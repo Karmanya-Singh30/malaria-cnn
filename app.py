@@ -1,238 +1,218 @@
-"""Streamlit demo:  streamlit run app.py
+"""Streamlit demo:  streamlit run app.py   (or double-click START_APP.bat)
 
 Loads the saved trained model and runs real inference + Grad-CAM. No hard-coded or random predictions.
+Design: "bench sheet" - choose a cell, see it on a dark microscope field, read the call off one probability scale.
+Markup helpers live in src/ui.py; styles in assets/ui/ (tokens.css, app.css); theme and font in .streamlit/config.toml.
 """
 from __future__ import annotations
 
-import base64
-import io
+import html
+import json
 import os
+import traceback
 from pathlib import Path
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
-import numpy as np
 import streamlit as st
-from PIL import Image
 
 from config import default_run_name, load_config, model_path
+from src import ui
 
-SAMPLE_DIR = Path(__file__).resolve().parent / "assets" / "samples"
+ROOT = Path(__file__).resolve().parent
+SAMPLE_DIR = ROOT / "assets" / "samples"
+# Order shown to the user; the ground truth comes from the file name (see assets/samples/README.md).
+SAMPLE_ORDER = ["parasitized_1.png", "uninfected_1.png", "parasitized_2.png", "uninfected_2.png",
+                "parasitized_hard_case.png", "uninfected_hard_case.png"]
+MIN_T, MAX_T = 0.05, 0.95
 
-st.set_page_config(page_title="Malaria cell classifier", page_icon="🔬", layout="wide")
+st.set_page_config(page_title="Malaria cell reader", page_icon="🔬", layout="wide", initial_sidebar_state="collapsed")
+st.markdown(ui.css(), unsafe_allow_html=True)
 
-# --------------------------------------------------------------------------- styling
-CSS = """
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap');
-:root{
-  --ink:#1E1536; --muted:#6B6483; --violet:#5B3A9E; --violet-soft:#EFEAF8; --line:#E1DAEE;
-  --field:#14102A; --bad:#B3261E; --bad-soft:#FDECEA; --good:#1F7A5A; --good-soft:#E6F4EE;
-}
-html, body, [class*="css"], .stMarkdown, .stButton, .stFileUploader{font-family:'IBM Plex Sans',system-ui,sans-serif;}
-#MainMenu, footer, header[data-testid="stHeader"]{visibility:hidden;height:0;}
-.block-container{padding-top:2.2rem; padding-bottom:3rem; max-width:1180px;}
-h1.title{font-family:'Bricolage Grotesque',system-ui,sans-serif; font-weight:700; font-size:2.35rem; line-height:1.1;
-  letter-spacing:-0.02em; color:var(--ink); margin:0 0 .35rem 0;}
-p.subtitle{color:var(--muted); font-size:1.05rem; max-width:62ch; margin:0 0 1.6rem 0;}
-h3.section{font-family:'Bricolage Grotesque',system-ui,sans-serif; font-weight:500; font-size:1.25rem; color:var(--ink); margin:1.8rem 0 .2rem 0;}
-p.section-note{color:var(--muted); font-size:.95rem; max-width:70ch; margin:0 0 1rem 0;}
+samples = [SAMPLE_DIR / n for n in SAMPLE_ORDER if (SAMPLE_DIR / n).is_file()]
+if samples:
+    st.markdown(ui.tile_css(samples), unsafe_allow_html=True)
 
-/* the microscope field: the one memorable element */
-.field{width:100%; max-width:300px; aspect-ratio:1/1; margin:.4rem auto 1rem auto; border-radius:50%;
-  background:var(--field); overflow:hidden; box-shadow:0 0 0 5px #FFFFFF, 0 0 0 7px var(--ink), 0 14px 30px rgba(30,21,54,.18);}
-.field img{width:100%; height:100%; object-fit:contain; display:block;}
-.field-caption{text-align:center; color:var(--muted); font-size:.9rem; margin-bottom:.4rem;}
-
-.panel{background:#FFFFFF; border:1px solid var(--line); border-radius:14px; padding:1.4rem 1.5rem;}
-.verdict{display:flex; align-items:center; gap:.7rem; margin:.1rem 0 .15rem 0;}
-.dot{width:.9rem; height:.9rem; border-radius:50%; flex:none;}
-.verdict-text{font-family:'Bricolage Grotesque',system-ui,sans-serif; font-weight:700; font-size:2.1rem; letter-spacing:-0.02em;}
-.verdict-sub{color:var(--muted); margin:0 0 1.2rem 0;}
-.meter{position:relative; height:12px; border-radius:6px; background:var(--violet-soft); margin:1.4rem 0 .4rem 0;}
-.meter .fill{position:absolute; left:0; top:0; bottom:0; border-radius:6px;}
-.meter .tick{position:absolute; top:-6px; bottom:-6px; width:2px; background:var(--ink);}
-.meter-scale{display:flex; justify-content:space-between; color:var(--muted); font-size:.82rem;}
-.tick-note{color:var(--muted); font-size:.82rem; margin-top:.2rem;}
-.stats{display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-top:1.4rem; padding-top:1.1rem; border-top:1px solid var(--line);}
-.stat-value{font-family:'Bricolage Grotesque',system-ui,sans-serif; font-weight:500; font-size:1.5rem; color:var(--ink);}
-.stat-label{color:var(--muted); font-size:.85rem;}
-.empty{color:var(--muted); padding:2.2rem 0.4rem; text-align:left;}
-.empty b{color:var(--ink); font-family:'Bricolage Grotesque',system-ui,sans-serif; font-size:1.25rem; font-weight:500; display:block; margin-bottom:.4rem;}
-.cam-caption{text-align:center; color:var(--ink); font-weight:500; margin-top:.2rem;}
-.cam-sub{text-align:center; color:var(--muted); font-size:.85rem;}
-div.stButton > button{background:var(--violet); color:#fff; border:0; border-radius:10px; padding:.65rem 1.4rem; font-weight:500;}
-div.stButton > button:hover{background:#4A2D86; color:#fff;}
-div.stButton > button:focus-visible{outline:3px solid #B9A5E6; outline-offset:2px;}
-@media (max-width: 720px){ .stats{grid-template-columns:1fr;} h1.title{font-size:1.8rem;} }
-</style>
-"""
-st.markdown(CSS, unsafe_allow_html=True)
+ss = st.session_state
+ss.setdefault("source", None)      # None | ("sample", index) | ("upload",)
+ss.setdefault("upload_key", 0)
+ss.setdefault("threshold", 0.5)
 
 
-def to_data_uri(array: np.ndarray) -> str:
-    """Encode an RGB uint8 array as a PNG data URI for inline HTML."""
-    buffer = io.BytesIO()
-    Image.fromarray(np.asarray(array, dtype=np.uint8)).save(buffer, format="PNG")
-    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+def pick_sample(i: int) -> None:
+    ss["source"] = ("sample", i)
+    ss["upload_key"] += 1           # clears an uploaded file
 
 
-def field_html(array: np.ndarray, alt: str) -> str:
-    return f'<div class="field"><img src="{to_data_uri(array)}" alt="{alt}"></div>'
+def uploaded() -> None:
+    ss["source"] = ("upload",)
 
 
-# ----------------------------------------------------------------------------- header
-st.markdown('<h1 class="title">Malaria parasite detection from a single blood cell</h1>', unsafe_allow_html=True)
-st.markdown(
-    '<p class="subtitle">Upload a microscope image of one red blood cell. A small convolutional neural network '
-    "classifies it as parasitized or uninfected, and Grad-CAM highlights the regions that influenced its decision.</p>",
-    unsafe_allow_html=True,
-)
+# ------------------------------------------------------------------ header + source row
+st.markdown(ui.header(), unsafe_allow_html=True)
 
-# ---------------------------------------------------------------------------- sidebar
+source = st.container(key="source")
+src_left, src_right = source.columns([3, 2], gap="large", vertical_alignment="bottom")
+with src_left:
+    st.markdown('<div class="bs-source-head"><div class="bs-h2" role="heading" aria-level="2">Test cells</div>'
+                '<p class="bs-note">Six Giemsa-stained cells from patients the model never saw during training.</p></div>',
+                unsafe_allow_html=True)
+    with st.container(key="tiles"):
+        cols = st.columns(len(samples) or 1, gap="small")
+        for i, (col, _) in enumerate(zip(cols, samples), 1):
+            with col:
+                selected = ss["source"] == ("sample", i)
+                st.button(f"Test cell {i}", key=f"cell_{i}", type="primary" if selected else "secondary",
+                          on_click=pick_sample, args=(i,), use_container_width=True)
+    st.markdown('<div class="bs-tile-nums" aria-hidden="true">' + "".join(f"<span>{i}</span>" for i in range(1, len(samples) + 1))
+                + "</div>", unsafe_allow_html=True)
+with src_right:
+    upload = st.file_uploader("Or upload your own image", type=["png", "jpg", "jpeg"],
+                              key=f"upload_{ss['upload_key']}", on_change=uploaded,
+                              help="A PNG or JPG of one red blood cell, up to 10 MB. It is read on this computer and not sent anywhere.")
+
+# ------------------------------------------------------------------ model (skeleton while loading)
 cfg = load_config()
-default_path = model_path(cfg, os.environ.get("MALARIA_RUN_NAME", default_run_name("cnn")))
-with st.sidebar:
-    st.markdown("### Settings")
-    path_str = st.text_input("Trained model file", str(default_path))
-    threshold = st.slider("Decision threshold", 0.05, 0.95, 0.50, 0.05,
-                          help="A cell is called parasitized when its infection probability is at or above this value. "
-                               "Lower values catch more infections but raise false alarms.")
-
-with st.expander("How the network works"):
-    st.markdown(
-        """
-1. **Convolution layers** slide small 3x3 filters over the image and respond to local patterns such as edges, stain blobs and ring shapes.
-2. **Batch normalisation and ReLU** stabilise training and add non-linearity.
-3. **Max pooling** halves the resolution and keeps the strongest responses.
-4. **Global average pooling** reduces each final feature map to one number, which keeps the model small.
-5. **A sigmoid output** turns those numbers into the probability that the cell is parasitized.
-6. **Grad-CAM** uses gradients flowing into the last convolutional layer to show which regions influenced the prediction.
-   It shows what influenced the model, not what is biologically correct.
-"""
-    )
-
-model_file = Path(path_str)
-if not model_file.is_file():
-    st.error(f"No trained model found at `{model_file}`.")
-    st.markdown("Train a model first (see the README), then reload this page:")
-    st.code("powershell -ExecutionPolicy Bypass -File .\\RUN_ME.ps1\n# or: python -m src.train --data-dir data/cell_images", language="bash")
-    st.stop()
+default_model = model_path(cfg, os.environ.get("MALARIA_RUN_NAME", default_run_name("cnn")))
+ss.setdefault("model_path", str(default_model))
+model_file = Path(ss["model_path"] or default_model)
 
 
-@st.cache_resource(show_spinner="Loading model...")
+@st.cache_resource(show_spinner=False)
 def get_model(path: str, mtime: float):
     from src.predict import load_trained_model
 
     return load_trained_model(path)
 
 
-try:
-    model = get_model(str(model_file), model_file.stat().st_mtime)
-except Exception as exc:  # noqa: BLE001 - shown to the user
-    st.error(f"The model file could not be loaded: {exc}")
-    st.markdown("Check that the file is a `.keras` model trained with this project and that the installed TensorFlow/Keras versions match `requirements.txt`.")
-    st.stop()
-
-with st.sidebar:
+@st.cache_data(show_spinner=False)
+def test_metrics() -> dict | None:
+    f = ROOT / "outputs" / "reports" / f"{default_run_name('cnn')}_test_metrics.json"
     try:
-        from src.predict import model_image_size
+        return json.loads(f.read_text(encoding="utf-8"))["test_metrics"]
+    except (OSError, KeyError, ValueError):
+        return None
 
-        st.markdown(
-            f"**Model facts**  \nInput: {model_image_size(model)} x {model_image_size(model)} RGB  \n"
-            f"Parameters: {model.count_params():,}  \nFile size: {model_file.stat().st_size / 1024:.0f} KiB"
-        )
-    except Exception:  # noqa: BLE001 - facts are optional
-        pass
+
+def show_error(title: str, step: str, details: str | None = None) -> None:
+    st.markdown(f'<div class="bs-error" role="alert"><b>{html.escape(title, quote=False)}</b><p>{html.escape(step, quote=False)}</p></div>',
+                unsafe_allow_html=True)
+    if details:
+        with st.expander("Error details for support"):
+            st.code(details, language=None)   # the code block has a copy button
+
+
+model = None
+loading = st.empty()
+if not model_file.is_file():
+    show_error("The trained model isn't there yet.",
+               f"Expected it at {model_file}. Run RUN_ME.ps1 (or python run_all.py) to train it, then reload this page. "
+               "If it is somewhere else, set the path under Model file below.")
+else:
+    loading.markdown(ui.skeleton(), unsafe_allow_html=True)
+    try:
+        model = get_model(str(model_file), model_file.stat().st_mtime)
+    except Exception:  # noqa: BLE001 - shown to the user with details behind an expander
+        show_error("The model file couldn't be loaded.",
+                   "Check that it is a .keras file trained with this project and that the packages match requirements.txt, "
+                   "then reload this page.", traceback.format_exc(limit=3))
+    loading.empty()
 
 from src.gradcam import GradCAMError, explain_image  # noqa: E402
-from src.predict import InvalidImageError, to_pil  # noqa: E402
+from src.predict import InvalidImageError, model_image_size, to_pil  # noqa: E402
 
-# ------------------------------------------------------------------------ main layout
-left, right = st.columns([5, 6], gap="large")
+# ------------------------------------------------------------------ resolve the selected image
+name, raw, known = None, None, None
+if ss["source"] == ("upload",) and upload is not None:
+    name, raw = upload.name, upload.getvalue()
+elif ss["source"] and ss["source"][0] == "sample" and samples:
+    i = ss["source"][1]
+    p = samples[i - 1]
+    name, raw = f"Test cell {i}", p.read_bytes()
+    known = "Parasitized" if p.name.startswith("parasitized") else "Uninfected"
 
+image, image_error = None, False
+if raw is not None:
+    try:
+        image = to_pil(raw)
+    except InvalidImageError:
+        image_error = True
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def read_cell(_model, model_key: str, data: bytes, threshold: float):
+    return explain_image(_model, to_pil(data), threshold=threshold)
+
+
+# ------------------------------------------------------------------ bench: specimen | reading
+left, right = st.container(key="bench").columns([5, 7], gap="large")
 with left:
-    upload = st.file_uploader("Cell image (PNG, JPG or JPEG)", type=["png", "jpg", "jpeg"])
-    samples = sorted(SAMPLE_DIR.glob("*.png")) if SAMPLE_DIR.is_dir() else []
-    sample_choice = None
-    if upload is None and samples:
-        names = ["(none)"] + [p.name for p in samples]
-        picked = st.selectbox("...or try a sample cell from the held-out test set", names)
-        if picked != "(none)":
-            sample_choice = SAMPLE_DIR / picked
-    image, image_name, image_bytes = None, None, None
-    if upload is not None:
-        image_name, image_bytes = upload.name, upload.getvalue()
-    elif sample_choice is not None:
-        image_name, image_bytes = sample_choice.name, sample_choice.read_bytes()
-    if image_bytes is not None:
-        try:
-            image = to_pil(image_bytes)
-        except InvalidImageError as exc:
-            st.error(f"{exc} Choose a different PNG, JPG or JPEG file.")
-    file_key = f"{image_name}:{len(image_bytes) if image_bytes else 0}"
-    if image is not None:
-        if st.button("Analyse cell", type="primary"):
-            st.session_state["analysed"] = file_key
-        st.markdown(field_html(np.asarray(image.convert("RGB")), "Selected cell"), unsafe_allow_html=True)
-        st.markdown(f'<div class="field-caption">{image_name}</div>', unsafe_allow_html=True)
+    src = ui.data_uri(image.convert("RGB")) if image is not None else None
+    st.markdown(ui.specimen(src, name, image.size if image is not None else None,
+                            empty_text="Couldn't read this file" if image_error else "No cell selected"), unsafe_allow_html=True)
 
 with right:
+    raw_t = float(ss["threshold"])
+    threshold = min(MAX_T, max(MIN_T, raw_t))
+    clamped = threshold != raw_t
     explanation = None
-    if image is not None and st.session_state.get("analysed") == file_key:
+    if image is not None and model is not None:
         try:
-            with st.spinner("Running the model and Grad-CAM..."):
-                explanation = explain_image(model, image, threshold=threshold)
-        except (GradCAMError, InvalidImageError, RuntimeError) as exc:
-            st.error(f"The analysis failed: {exc}")
+            explanation = read_cell(model, f"{model_file}:{model_file.stat().st_mtime}", raw, threshold)
+        except (GradCAMError, InvalidImageError, RuntimeError, ValueError):
+            show_error("The model couldn't read this image.", "Try another image of a single cell.",
+                       traceback.format_exc(limit=3))
 
     if explanation is None:
-        hint = "Upload a cell image (or pick a sample) on the left, then choose Analyse cell." if image is None else "Choose Analyse cell to run the model."
-        st.markdown(f'<div class="panel"><div class="empty"><b>No result yet</b>{hint}</div></div>', unsafe_allow_html=True)
+        if image_error:
+            show_error("This file couldn't be read as an image.",
+                       f"{name} isn't a PNG or JPG the app can open. Choose a PNG or JPG of a single cell, or pick a test cell above.")
+        elif model is not None:
+            st.markdown(ui.empty_reading(), unsafe_allow_html=True)
+        st.markdown(ui.scale(None, threshold, False), unsafe_allow_html=True)
     else:
         res = explanation["result"]
-        infected = res.predicted_class == 1
+        label = "Parasitized" if res.predicted_class == 1 else "Uninfected"
         p_inf = float(res.probability_parasitized)
-        confidence = p_inf if infected else 1.0 - p_inf
-        colour, label = ("var(--bad)", "Parasitized") if infected else ("var(--good)", "Uninfected")
-        sub = (f"The model puts the chance of infection at {p_inf:.1%}, above your threshold of {threshold:.0%}."
-               if infected else
-               f"The model puts the chance of infection at {p_inf:.1%}, below your threshold of {threshold:.0%}.")
-        st.markdown(
-            f"""
-<div class="panel">
-  <div class="verdict"><span class="dot" style="background:{colour}"></span><span class="verdict-text" style="color:{colour}">{label}</span></div>
-  <p class="verdict-sub">{sub}</p>
-  <div class="meter"><div class="fill" style="width:{p_inf * 100:.1f}%; background:{colour}"></div><div class="tick" style="left:{threshold * 100:.1f}%"></div></div>
-  <div class="meter-scale"><span>0% uninfected</span><span>100% parasitized</span></div>
-  <div class="tick-note">The dark line marks your decision threshold.</div>
-  <div class="stats">
-    <div><div class="stat-value">{p_inf:.1%}</div><div class="stat-label">Chance of infection</div></div>
-    <div><div class="stat-value">{confidence:.1%}</div><div class="stat-label">Confidence in this call</div></div>
-    <div><div class="stat-value">{threshold:.0%}</div><div class="stat-label">Decision threshold</div></div>
-  </div>
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-        st.caption("These are the model's own probabilities, not calibrated clinical risk.")
+        st.markdown(ui.verdict(label, p_inf, threshold, clamped) + ui.scale(p_inf, threshold, label == "Parasitized"),
+                    unsafe_allow_html=True)
+    st.slider("Decision threshold", 0.0, 1.0, step=0.05, key="threshold", label_visibility="collapsed",
+              help="A cell is called parasitized when its probability is at or above this value. "
+                   "Lower values catch more infections and raise more false alarms. Allowed range 0.05 to 0.95.")
+    st.markdown(ui.ticks(), unsafe_allow_html=True)
+    if explanation is not None:
+        if known:
+            st.markdown(ui.truth(known, label), unsafe_allow_html=True)
+        st.markdown(ui.cams(explanation["original"], explanation["heatmap_rgb"], explanation["overlay"], label, res.is_flat),
+                    unsafe_allow_html=True)
 
-# ------------------------------------------------------------------------ Grad-CAM
-if explanation is not None:
-    st.markdown('<h3 class="section">Where the model looked</h3>', unsafe_allow_html=True)
+# ------------------------------------------------------------------ about
+st.markdown('<hr class="bs-rule">', unsafe_allow_html=True)
+tm = test_metrics()
+rows = []
+if tm:
+    rows += [("Test cells (unseen patients)", f"{tm['n_samples']:,}"), ("Accuracy", f"{tm['accuracy']:.1%}"),
+             ("Infected cells found (sensitivity)", f"{tm['recall_sensitivity_parasitized']:.1%}"),
+             ("Healthy cells cleared (specificity)", f"{tm['specificity_uninfected']:.1%}"), ("ROC-AUC", f"{tm['roc_auc']:.3f}")]
+if model is not None:
+    size = model_image_size(model)
+    rows += [("Parameters", f"{model.count_params():,}"), ("Input size", f"{size} × {size} pixels"),
+             ("Model size on disk", f"{model_file.stat().st_size / 1024:,.0f} KiB")]
+if rows:
+    st.markdown(ui.facts(rows), unsafe_allow_html=True)
+
+with st.expander("How the network reads a cell"):
     st.markdown(
-        '<p class="section-note">Warm colours mark regions that raised the model\'s score for the predicted class. '
-        "This shows what influenced the model, not proof that the model is reasoning correctly.</p>",
-        unsafe_allow_html=True,
+        """
+1. **Convolutions** slide 3×3 filters across the image and respond to edges, stain dots and ring shapes.
+2. **Pooling** halves the resolution three times, keeping the strongest responses.
+3. **Global average pooling** turns 128 feature maps into 128 numbers, which keeps the model small.
+4. **A sigmoid output** converts those numbers into the probability that the cell is parasitized.
+5. **Grad-CAM** weights the last feature maps by how much each raised that score, giving the heat map.
+   It shows what influenced the model, not proof that it is right.
+"""
     )
-    c1, c2, c3 = st.columns(3, gap="large")
-    for column, key, title, sub in (
-        (c1, "original", "Original", "The selected cell"),
-        (c2, "heatmap_rgb", "Heat map", "Grad-CAM importance"),
-        (c3, "overlay", "Overlay", "Heat map over the cell"),
-    ):
-        with column:
-            st.markdown(field_html(explanation[key], title), unsafe_allow_html=True)
-            st.markdown(f'<div class="cam-caption">{title}</div><div class="cam-sub">{sub}</div>', unsafe_allow_html=True)
-    if explanation["result"].is_flat:
-        st.info("The heat map is empty: the last convolutional layer found no positive evidence for the explained class.")
+with st.expander("Model file"):
+    st.text_input("Path to the trained model", key="model_path",
+                  help="A .keras model trained with this project. The page reloads it when the path changes.")
+st.markdown(ui.fine_print(), unsafe_allow_html=True)

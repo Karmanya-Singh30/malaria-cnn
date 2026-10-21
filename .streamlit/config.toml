@@ -1,9 +1,12 @@
-[theme]
-base = "light"
-primaryColor = "#5B3A9E"
-backgroundColor = "#F7F5FB"
-secondaryBackgroundColor = "#EFEAF8"
-textColor = "#1E1536"
+# Theme: "bench sheet". Colour values mirror assets/ui/tokens.css - change both together.
+
+[server]
+# local-only deployment: listen on this computer only
+address = "localhost"
+port = 8501
+maxUploadSize = 10
+# serves ./static (the self-hosted font) so the app looks right offline
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false
@@ -11,8 +14,43 @@ gatherUsageStats = false
 [client]
 toolbarMode = "minimal"
 
-[server]
-# local-only deployment: listen on this computer only
-address = "localhost"
-port = 8501
-maxUploadSize = 10
+# Atkinson Hyperlegible Next (Braille Institute, SIL Open Font License 1.1), variable weight 200-800
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible Next"
+url = "app/static/atkinson-hyperlegible-next-latin-wght-normal.woff2"
+weight = "200 800"
+style = "normal"
+unicodeRange = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"
+
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible Next"
+url = "app/static/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2"
+weight = "200 800"
+style = "normal"
+unicodeRange = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF"
+
+[theme]
+font = "'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+headingFont = "'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+baseFontSize = 16
+baseFontWeight = 400
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+baseRadius = "4px"
+buttonRadius = "6px"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#2A4A93"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F4F7"
+textColor = "#15171C"
+borderColor = "#C9CCD4"
+linkColor = "#2A4A93"
+
+[theme.dark]
+primaryColor = "#93ACEB"
+backgroundColor = "#101217"
+secondaryBackgroundColor = "#1A1D24"
+textColor = "#E9EBEF"
+borderColor = "#363B47"
+linkColor = "#93ACEB"

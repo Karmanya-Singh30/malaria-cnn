@@ -1,0 +1,26 @@
+/* Bench-sheet design tokens. Shared by the Streamlit app (app.css) and the phone page.
+   Colour values mirror .streamlit/config.toml - change both together.
+   Contrast on paper (light/dark): ink 17.9/15.7, ink-2 8.1/10.4, ink-3 4.9/7.2, stain 8.4/8.3, eosin 7.1/8.0. */
+:root{
+  --paper:#FFFFFF; --paper-2:#F3F4F7; --ink:#15171C; --ink-2:#4B505C; --ink-3:#6B7080;
+  --rule:#E1E3E8; --rule-2:#C9CCD4;
+  --stain:#2A4A93;      /* methylene blue: controls, focus, selection */
+  --eosin:#A3264F;      /* Giemsa pink-purple: only a Parasitized call */
+  --field:#0E1015;      /* behind cell images */
+  --track:#EEF0F4;
+
+  --font:'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --w-regular:400; --w-medium:500; --w-semibold:600;
+  --t-meta:.75rem; --t-sec:.875rem; --t-body:1rem; --t-lead:1.25rem; --t-title:1.75rem; --t-call:clamp(2.5rem, 6.5vw, 3.25rem);
+  --lh-tight:1.15; --lh-body:1.55;
+
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:40px;
+  --r-img:4px; --r-btn:6px;
+  --t-ui:150ms; --t-fill:250ms; --t-settle:650ms; --ease:cubic-bezier(.2,.7,.2,1);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#101217; --paper-2:#1A1D24; --ink:#E9EBEF; --ink-2:#BCC1CC; --ink-3:#9AA0AE;
+    --rule:#262A33; --rule-2:#363B47; --stain:#93ACEB; --eosin:#F08BAE; --field:#06070A; --track:#1D2129;
+  }
+}

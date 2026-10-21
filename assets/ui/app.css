@@ -1,0 +1,131 @@
+/* Bench-sheet components for the Streamlit app. Uses tokens.css only. */
+
+/* --- page frame ------------------------------------------------------------- */
+#MainMenu, footer, header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
+[data-testid="stDecoration"], [data-testid="stToolbar"], [data-testid="stHeaderActionElements"]{display:none !important;}
+.stApp{background:var(--paper);}
+[data-testid="stMainBlockContainer"], .block-container{max-width:1040px; padding-top:var(--s5) !important; padding-bottom:var(--s6) !important;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)) !important; padding-right:max(16px, env(safe-area-inset-right, 0px)) !important;}
+.stApp, .stApp p, .stApp label, .stApp button, .stApp input{font-family:var(--font);}
+.stMarkdown p{margin:0;}
+:focus-visible{outline:3px solid var(--stain) !important; outline-offset:3px;}
+
+/* --- header ------------------------------------------------------------------ */
+.bs-header{display:grid; gap:var(--s2); padding-bottom:var(--s4); border-bottom:2px solid var(--ink); margin-bottom:var(--s3);}
+.bs-source-head{display:grid; gap:2px; margin-bottom:var(--s3);}
+.stApp .bs-header h1{font-size:var(--t-title) !important; font-weight:var(--w-semibold); line-height:var(--lh-tight); letter-spacing:-.01em; margin:0; padding:0; color:var(--ink);}
+.stApp .bs-header p{color:var(--ink-2); max-width:62ch; line-height:var(--lh-body) !important; font-size:var(--t-body) !important;}
+.stApp .bs-h2{font-size:var(--t-body) !important; font-weight:var(--w-semibold) !important; margin:0; padding:0; color:var(--ink); line-height:var(--lh-tight) !important;}
+
+/* --- source row: test-cell tiles + upload ------------------------------------- */
+.st-key-tiles [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important; gap:var(--s2) !important;}
+.st-key-tiles [data-testid="stColumn"], .st-key-tiles [data-testid="column"]{min-width:0 !important; width:auto !important; flex:1 1 0 !important;}
+[class*="st-key-cell_"] button{width:100%; aspect-ratio:1/1; min-height:44px; padding:0 !important; border-radius:var(--r-img) !important;
+  background-color:var(--field) !important; background-size:cover; background-position:center; border:0 !important;
+  outline:2px solid transparent; outline-offset:2px; transition:outline-color var(--t-ui) ease-out;}
+[class*="st-key-cell_"] button p, [class*="st-key-cell_"] button div{position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
+[class*="st-key-cell_"] button:hover{outline-color:var(--rule-2);}
+[class*="st-key-cell_"] button[kind="primary"], [class*="st-key-cell_"] [data-testid="stBaseButton-primary"]{outline:3px solid var(--stain) !important; outline-offset:2px;}
+[class*="st-key-cell_"] button:focus-visible{outline:3px solid var(--stain) !important; outline-offset:3px;}
+.bs-tile-nums{display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:var(--s2); color:var(--ink-3); font-size:var(--t-meta); text-align:center; margin-top:calc(-1 * var(--s2));}
+.bs-tile-nums span{font-variant-numeric:tabular-nums;}
+
+[data-testid="stFileUploader"] section, [data-testid="stFileUploaderDropzone"]{background:var(--paper) !important; border:1.5px dashed var(--rule-2) !important; border-radius:var(--r-btn) !important; padding:var(--s3) !important;}
+[data-testid="stFileUploader"] label p{font-weight:var(--w-semibold); color:var(--ink);}
+[data-testid="stFileUploaderDropzoneInstructions"]{display:none !important;}
+[data-testid="stFileUploaderDropzone"]{justify-content:flex-start !important;}
+[data-testid="stFileUploader"] section button, [data-testid="stFileUploaderDropzone"] button{border:1.5px solid var(--ink) !important; color:var(--ink) !important; background:var(--paper) !important; font-weight:var(--w-medium) !important;}
+[data-testid="stFileUploader"] section button:hover, [data-testid="stFileUploaderDropzone"] button:hover{background:var(--ink) !important; color:var(--paper) !important;}
+
+/* --- specimen plate --------------------------------------------------------------- */
+.bs-plate{background:var(--field); aspect-ratio:1/1; width:100%; max-width:440px; border-radius:var(--r-img); overflow:hidden; display:grid; place-items:center;}
+.bs-plate img{width:94%; height:94%; object-fit:contain; display:block; image-rendering:auto;}
+.bs-plate.settle img{animation:bs-settle var(--t-settle) var(--ease) both;}
+@keyframes bs-settle{from{filter:blur(6px); opacity:.6;} to{filter:none; opacity:1;}}
+.bs-plate-empty p{color:var(--ink-3); font-size:var(--t-sec);}
+.stApp .bs-caption{color:var(--ink-2); font-size:var(--t-sec) !important; margin-top:var(--s3) !important;}
+.bs-caption b{color:var(--ink); font-weight:var(--w-semibold);}
+
+/* --- reading ----------------------------------------------------------------------- */
+.bs-verdict{display:grid; gap:var(--s2);}
+.stApp .bs-call{font-size:var(--t-call) !important; font-weight:var(--w-semibold) !important; line-height:1 !important; letter-spacing:-.02em; color:var(--ink);}
+.bs-verdict.positive .bs-call{color:var(--eosin);}
+.stApp .bs-call.bs-muted{color:var(--ink-3); font-size:var(--t-title) !important;}
+.stApp .bs-explain{font-size:var(--t-lead) !important; line-height:1.4 !important; color:var(--ink-2); max-width:34ch;}
+.bs-explain b{color:var(--ink); font-weight:var(--w-semibold); font-variant-numeric:tabular-nums;}
+
+/* the instrument: probability bar + threshold mark; the slider below moves the mark */
+.bs-scale-head{display:flex; justify-content:space-between; align-items:baseline; gap:var(--s3); margin-top:var(--s5);}
+.bs-scale-head span{font-weight:var(--w-semibold); color:var(--ink);}
+.bs-scale-head b{font-weight:var(--w-semibold); color:var(--stain); font-variant-numeric:tabular-nums;}
+.bs-scale{position:relative; margin-top:var(--s3); padding:0 var(--scale-inset, 8px);}
+.bs-track{position:relative; height:14px; background:var(--track); border:1px solid var(--ink-3); border-radius:2px;}
+.bs-prob{position:absolute; inset:0 auto 0 0; background:var(--ink-2); transition:width var(--t-fill) ease-out;}
+.bs-scale.positive .bs-prob{background:var(--eosin);}
+.bs-mark{position:absolute; top:-7px; bottom:-7px; width:3px; margin-left:-1.5px; background:var(--stain); border-radius:1px; transition:left var(--t-ui) ease-out;}
+.bs-ticks{position:relative; height:1.4em; margin:0 var(--scale-inset, 8px); color:var(--ink-3); font-size:var(--t-meta); font-variant-numeric:tabular-nums;}
+.bs-ticks span{position:absolute; top:0; transform:translateX(-50%);}
+.bs-ticks span:first-child{transform:none;}
+.bs-ticks span:last-child{transform:translateX(-100%);}
+.st-key-threshold{margin-top:var(--slider-pull, -27px); position:relative; z-index:1;}
+.st-key-threshold [data-testid="stSliderTickBar"], .st-key-threshold [data-testid="stSliderThumbValue"]{display:none !important;}
+/* hide the slider's own rail so its thumb reads as the handle on the probability bar (1.66: React Aria; 1.51: BaseWeb) */
+.st-key-threshold [data-orientation="horizontal"] > [data-orientation="horizontal"] > div:first-child,
+.st-key-threshold [data-baseweb="slider"] > div > div:first-child > div{background:transparent !important;}
+.st-key-threshold [data-baseweb="slider"] > div > div:first-child{background:transparent !important;}
+.stApp .bs-note{color:var(--ink-3); font-size:var(--t-sec) !important; line-height:1.45 !important; max-width:62ch;}
+.bs-truth{border-left:3px solid var(--rule-2); padding:var(--s1) 0 var(--s1) 14px; color:var(--ink-2); max-width:56ch; margin-top:var(--s3) !important;}
+.bs-truth b{color:var(--ink); font-weight:var(--w-semibold);}
+.bs-truth.miss{border-left-color:var(--eosin);}
+
+/* --- Grad-CAM ----------------------------------------------------------------------- */
+.bs-cams{display:grid; gap:var(--s3); padding-top:var(--s5); margin-top:var(--s3); border-top:1px solid var(--rule);}
+.bs-cam-row{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:var(--s3);}
+.bs-cam-row figure{margin:0; display:grid; gap:var(--s2); min-width:0;}
+.bs-cam-row .bs-plate{max-width:none;}
+.stApp .bs-cam-row figcaption{font-size:var(--t-sec) !important; color:var(--ink-2);}
+.bs-cam-row figcaption b{color:var(--ink); font-weight:var(--w-semibold);}
+
+/* --- loading skeleton (no spinner) ------------------------------------------------- */
+.bs-skeleton{display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:var(--s6); align-items:start; margin-top:var(--s5);}
+.bs-sk-plate{aspect-ratio:1/1; background:var(--paper-2); border-radius:var(--r-img);}
+.bs-sk-lines{display:grid; gap:var(--s4);}
+.bs-sk-lines span{display:block; height:22px; background:var(--paper-2); border-radius:3px;}
+.bs-sk-lines span:first-child{height:48px;}
+.bs-skeleton .bs-note{grid-column:1 / -1;}
+
+/* --- about --------------------------------------------------------------------------- */
+.bs-facts{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 var(--s6); margin:var(--s3) 0 0;}
+.bs-facts div{display:flex; justify-content:space-between; gap:var(--s4); padding:10px 0; border-bottom:1px solid var(--rule);}
+.bs-facts dt{color:var(--ink-2);}
+.bs-facts dd{margin:0; font-weight:var(--w-semibold); font-variant-numeric:tabular-nums; text-align:right; color:var(--ink);}
+.stApp .bs-fine{color:var(--ink-3); font-size:var(--t-sec) !important; max-width:72ch; line-height:1.5 !important;}
+.bs-rule{border:0; border-top:1px solid var(--rule); margin:var(--s5) 0 var(--s2);}
+[data-testid="stExpander"] details{border:0 !important; border-bottom:1px solid var(--rule) !important; border-radius:0 !important; background:transparent !important;}
+[data-testid="stExpander"] summary p{font-weight:var(--w-semibold) !important;}
+
+/* --- errors ----------------------------------------------------------------------------- */
+.bs-error{border-left:3px solid var(--eosin); padding:var(--s2) 0 var(--s2) 14px; display:grid; gap:var(--s2); max-width:68ch;}
+.bs-error b{font-weight:var(--w-semibold); color:var(--ink);}
+.bs-error p{color:var(--ink-2);}
+
+/* --- vertical rhythm ------------------------------------------------------------------------ */
+.st-key-bench{margin-top:var(--s5);}
+/* --- narrow screens ------------------------------------------------------------------------ */
+@media (max-width: 640px){
+  .st-key-source [data-testid="stHorizontalBlock"], .st-key-bench [data-testid="stHorizontalBlock"]{gap:var(--s4) !important;}
+  .st-key-bench{margin-top:var(--s2);}
+  [data-testid="stFileUploaderDropzone"]{padding:var(--s2) var(--s3) !important;}
+  .stApp .bs-header h1{font-size:1.5rem !important;}
+  .bs-plate{max-width:232px;}
+  .bs-cam-row .bs-plate{max-width:none;}
+  .bs-cam-row figcaption span{display:none;}
+  .bs-facts{grid-template-columns:minmax(0,1fr);}
+  .bs-skeleton{grid-template-columns:minmax(0,1fr); gap:var(--s4);}
+  .bs-sk-plate{max-width:232px;}
+  .st-key-bench [data-testid="stColumn"]:last-child{margin-top:var(--s1);}
+}
+@media (prefers-reduced-motion: reduce){
+  .bs-plate.settle img{animation:none;}
+  .bs-prob, .bs-mark, [class*="st-key-cell_"] button{transition:none;}
+}
