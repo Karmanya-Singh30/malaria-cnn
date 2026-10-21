@@ -33,3 +33,11 @@ Nothing.
 
 ## What is left
 Nothing.
+
+## Heads-up: another Claude session worked in this folder at the same time
+Commit `a2d2980` (23:47, session `01UNrNyYnCHY3p8Uz9tgtcB9`, message "Install bench-sheet UI redesign and offline web reader") was **not made by this run**.
+It swept up this run's in-progress edits and also added ~48 lines to `assets/ui/app.css`: entrance animations, a shimmer skeleton, unslashed zeros, and phone tile/plate layout.
+This run did not review those additions. Two things to know:
+- They restyle motion, which the brief said not to do. Reduced motion still turns them off.
+- The report screenshots (Figs 7-10) were taken before them, so they show slashed zeros ("0.50").
+Keep or revert `a2d2980`'s `app.css` hunk as you prefer (`git show a2d2980 -- assets/ui/app.css`).
