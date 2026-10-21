@@ -77,9 +77,18 @@ def to_pil(source: str | Path | Image.Image | bytes) -> Image.Image:
 
 
 def pil_to_array(image: Image.Image, image_size: int) -> np.ndarray:
-    """Resize like the training pipeline (bilinear) -> float32 array in [0, 255], shape (H, W, 3)."""
-    resized = image.convert("RGB").resize((image_size, image_size), Image.Resampling.BILINEAR)
-    return np.asarray(resized, dtype=np.float32)
+    """Resize exactly like the training/evaluation pipeline -> float32 array in [0, 255], shape (H, W, 3).
+
+    Uses the same operations as ``src.preprocessing._decode_and_resize`` (TensorFlow bilinear resize with
+    antialiasing, then rounding to uint8), so the app reproduces the recorded test-set predictions.
+    (An earlier version used PIL's bilinear resize, which differed by up to 0.013 in probability.)
+    """
+    import tensorflow as tf
+
+    arr = np.asarray(image.convert("RGB"), dtype=np.uint8)
+    img = tf.image.resize(arr, (image_size, image_size), method="bilinear", antialias=True)
+    img = tf.cast(tf.round(tf.clip_by_value(img, 0.0, 255.0)), tf.uint8)
+    return np.asarray(img, dtype=np.float32)
 
 
 def predict_image(model, source, threshold: float = 0.5) -> Prediction:

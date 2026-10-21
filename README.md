@@ -17,9 +17,19 @@ powershell -ExecutionPolicy Bypass -File .\RUN_ME.ps1 -DevFraction 0.1  # option
 This creates `.venv`, installs `requirements.txt`, then runs `run_all.py`: dataset check, CNN training, one test-set evaluation (metrics, plots,
 Grad-CAM samples), TFLite study, MobileNetV2 baseline (needs internet for ImageNet weights; if it fails the comparison is marked incomplete) and the DOCX report.
 Per-step logs are in `outputs/logs/`; results in `outputs/reports/` and `outputs/figures/`; the model is `models/malaria_cnn.keras`.
-Then start the demo: `.\.venv\Scripts\streamlit run app.py`.
+Then start the demo: double-click **`START_APP.bat`** (or run `.\.venv\Scripts\python -m streamlit run app.py`).
 Portable equivalent (any OS): `python -m venv .venv`, activate it, `pip install -r requirements.txt`, `python run_all.py --data-dir data/cell_images`.
 Re-running skips finished steps; `--force` redoes them (the test set is otherwise evaluated only once per run).
+
+## Running the app locally (the trained model is already included)
+1. Make sure `models\malaria_cnn.keras` exists (it is produced by training; it is not in git).
+2. Install the packages once: `powershell -ExecutionPolicy Bypass -File .\RUN_ME.ps1` (creates `.venv`; finished pipeline steps are skipped),
+   or `pip install -r requirements.txt` into any Python 3.11-3.13 environment.
+3. Double-click `START_APP.bat` and open <http://localhost:8501>. The app listens **only on this computer** (`.streamlit/config.toml`).
+4. Upload a single-cell PNG/JPG, or pick one of the six real held-out test cells in `assets/samples/` (see its README), then choose **Analyse cell**.
+
+Check that the installed environment reproduces the recorded results (read-only, takes about a minute):
+`python scripts/verify_model.py` -> should print `same predicted class: 4107` and `OK`.
 
 ## Results (real NIH dataset, patient-disjoint test set of 4,107 cells)
 | Model | Params | Accuracy | Sensitivity | Specificity | ROC-AUC |
@@ -66,13 +76,19 @@ can put the same patient in train and test and give optimistic results. This pro
 * falls back to an image-level split **with a loud warning** if fewer than 90% of filenames match;
 * removes val/test files that are byte-identical (MD5) to files in earlier splits.
 
-**Limitation / to verify:** the filename pattern is a heuristic written from the commonly seen naming scheme. It has **not**
-been checked against the real dataset in this build (the build sandbox could not reach NLM). Run `check_dataset.py` and
-confirm `group_match_fraction` is about 1.0 and `n_groups` is plausible; cross-check against NLM's patient-ID CSVs if in doubt.
-Split ratios are approximate (about 70/15/15) because whole groups are assigned; actual ratios are printed and saved.
+**Checked on the real data:** the pattern matched **100%** of the 27,558 files and produced **200 groups**, which is consistent with
+the roughly 200 patients described for this dataset, but it was not cross-checked against NLM's official cell-to-patient CSVs, so it remains a
+heuristic. Achieved split: train 19,036 / val 4,415 / test 4,107 images (69.1 / 16.0 / 14.9%; 139 / 30 / 31 groups). 0 exact duplicates crossed
+splits; the dHash check flagged 135 *possible* near-duplicates across splits, which were reported but not removed.
+
+**The saved split file is the source of truth.** `outputs/reports/splits_seed42.csv` is written once and re-used by training, evaluation, the
+baseline and `check_dataset.py`. Re-computing the split with a different scikit-learn version can give a different partition (observed: 1.7.2 vs
+1.9.1), so do not delete this file unless you intend to retrain everything (`--force`).
 
 ## 4. Prerequisites and setup
-Python 3.11-3.13 (verified on 3.13). About 4 GB RAM is enough at 64x64 (set `data.cache_in_memory: false` if memory is tight). GPU optional.
+Python 3.11-3.13. Verified on Windows 11 with Python 3.12.4 in two environments: the pinned `requirements.txt` (`.venv`, TensorFlow 2.20 /
+Keras 3.15.1) and the system Python used for the real run (TensorFlow 2.18.0 / Keras 3.6.0 / scikit-learn 1.7.2). Both pass all tests and reproduce
+the test predictions exactly. About 4 GB RAM is enough at 64x64 (set `data.cache_in_memory: false` if memory is tight). GPU optional.
 
 PowerShell (Windows):
 ```powershell
@@ -97,7 +113,8 @@ python -m src.train --data-dir data/cell_images --model mobilenetv2          # 6
 python -m src.evaluate --run-name malaria_mobilenetv2 --data-dir data/cell_images
 python scripts/convert_tflite.py --run-name malaria_cnn --data-dir data/cell_images   # 7. optional TFLite study
 streamlit run app.py                                                # 8. demo
-python -m pytest -q                                                 # tests
+python -m pytest -q                                                 # tests (34; app tests need models/malaria_cnn.keras)
+python scripts/verify_model.py                                      # read-only check: model reproduces the recorded test predictions
 ```
 PowerShell users run the same commands (paths with `/` also work). Useful flags: `--epochs --batch-size --learning-rate --image-size --seed --config`.
 `--smoke` writes to `outputs/smoke/` and `models/smoke_*` so it can never be mistaken for a real run. The baseline reuses the saved split file
@@ -151,21 +168,27 @@ real test split, and records failures honestly in `outputs/reports/*_tflite_resu
 * *Slow training*: use `--dev-fraction 0.1` first, or `--image-size 48`.
 * *MobileNetV2 weights fail to download*: use `--mobilenet-weights none` (and report it).
 * *PowerShell activation blocked*: `Set-ExecutionPolicy -Scope Process Bypass`.
+* *`START_APP.bat` says packages are missing*: run `RUN_ME.ps1` once (or `pip install -r requirements.txt`).
+* *App unreachable from a phone/another PC*: intended; it listens on `localhost` only. Change `server.address` in `.streamlit/config.toml` only on a trusted network.
+* *Port 8501 already in use*: close the other Streamlit window, or run `python -m streamlit run app.py --server.port 8502`.
 
 ## 12. Limitations and future scope
 Single public dataset of segmented cells (not whole slides); no external validation; group key is a filename heuristic; one species/stain setting; probabilities are not
 calibrated; no clinical validation. Future work: patient-level verification via NLM mapping CSVs, calibration, external datasets (e.g. other smear/smartphone sources),
 whole-slide detection, pruning/quantisation-aware training, on-device Android testing.
 
-## 13. References
-* Dataset: NIH/NLM Malaria Screener datasheet (URL above). Rajaraman S. et al., "Pre-trained convolutional neural networks as feature extractors toward improved malaria parasite
-  detection in thin blood smear images", *PeerJ* 6:e4568 (2018): title confirmed on the NLM page; confirm volume/pages on the publisher page before final citation.
-* Selvaraju R.R. et al., "Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization", ICCV 2017 (confirm on the publisher/arXiv page).
-* Sandler M. et al., "MobileNetV2: Inverted Residuals and Linear Bottlenecks", CVPR 2018 (confirm on the publisher/arXiv page).
+## 13. References (verified; full citations are in the report)
+* Rajaraman S. et al., "Pre-trained convolutional neural networks as feature extractors toward improved malaria parasite detection in thin blood smear
+  images", *PeerJ* 6:e4568, 2018. Dataset page: NIH/NLM Malaria Screener datasheet (URL above).
+* Selvaraju R.R. et al., "Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization", *IJCV* 128(2):336-359, 2020 (ICCV 2017).
+* Sandler M. et al., "MobileNetV2: Inverted Residuals and Linear Bottlenecks", CVPR 2018, pp. 4510-4520.
+* Jacob B. et al., "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference", CVPR 2018, pp. 2704-2713.
+* Liang Z. et al., "CNN-based image analysis for malaria diagnosis", IEEE BIBM 2016, pp. 493-496, doi:10.1109/BIBM.2016.7822567.
+* Ioffe S., Szegedy C., "Batch Normalization", ICML 2015, PMLR 37:448-456. Kingma D.P., Ba J., "Adam", ICLR 2015 (arXiv:1412.6980).
 
 ## Report and viva notes
 After training and evaluation, regenerate the editable CA-3 report (it reads only the JSON/figure files produced by the scripts and
-writes "Not yet measured" for anything missing):
+writes "Not yet measured" for anything missing; the four `outputs/figures/app_screenshot_*.png` files are added automatically):
 
 ```bash
 python scripts/build_report.py            # -> outputs/reports/CA3_Report_Karmanya_Singh.docx

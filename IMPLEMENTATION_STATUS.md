@@ -2,7 +2,7 @@
 
 **Status: complete.** The full pipeline was run end to end on the real NIH/NLM malaria cell dataset (27,558 images) on
 Windows 11, Intel CPU (16 threads, no GPU), Python 3.12.4, TensorFlow 2.18.0. `run_all.py` finished every step in 37.1 minutes
-(`outputs/reports/run_all_summary.json`).
+(`outputs/reports/run_all_summary_full_run.json`; `run_all_summary.json` holds the latest, mostly-skipped re-run).
 
 ## Dataset and split (`outputs/reports/dataset_report.json`, `splits_seed42.csv`)
 - 27,558 images, 13,779 per class, 0 unreadable files, 0 exact duplicates.
@@ -26,22 +26,38 @@ CNN confusion matrix: TN 2084, FP 38, FN 111, TP 1874. 50 of the 111 false negat
 | full-integer int8 | 307 KiB | 0.9645 | 0.49 ms |
 
 ## Deliverables
-- Models: `models/malaria_cnn.keras`, `models/malaria_mobilenetv2.keras`, four `.tflite` variants.
-- Figures (`outputs/figures/`): loss/accuracy curves, confusion matrices, ROC curves and Grad-CAM samples for both models; architecture diagram.
-- Report: `outputs/reports/CA3_Report_Karmanya_Singh.docx`, built by `scripts/build_report.py` entirely from the output files.
-- Streamlit demo: `streamlit run app.py`.
+- Models: `models/malaria_cnn.keras`, `models/malaria_mobilenetv2.keras`, four `.tflite` variants (not in git).
+- Figures (`outputs/figures/`): loss/accuracy curves, confusion matrices, ROC curves and Grad-CAM samples for both models; architecture diagram;
+  four screenshots of the running app (`app_screenshot_*.png`).
+- Report: `outputs/reports/CA3_Report_Karmanya_Singh.docx` (8 sections, 15 pages), built by `scripts/build_report.py` entirely from the output files.
+- Local app: `START_APP.bat` -> <http://localhost:8501> (localhost only), six real held-out test cells in `assets/samples/`.
 - Viva notes: `docs/VIVA_NOTES.md`.
 
-## Final fixes (21 Oct 2026)
-- Report: TFLite latency column was empty because of a wrong JSON key (`latency.mean_ms` instead of `latency_median_ms`); fixed.
-- Report: Discussion, abstract and conclusion now use the measured numbers (training behaviour, error analysis by patient,
-  threshold trade-off, Grad-CAM observations, baseline and TFLite comparison).
-- References [6]-[8] verified (Liang et al., IEEE BIBM 2016, pp. 493-496, doi:10.1109/BIBM.2016.7822567; Ioffe & Szegedy, ICML 2015,
-  PMLR 37:448-456; Kingma & Ba, ICLR 2015). All references are now verified.
-- `build_report.py` reads the parameter count from the metrics file, so the report can be rebuilt without TensorFlow.
+## Verification done on the real machine (21 Oct 2026, Windows 11, Python 3.12.4)
+| Check | Result |
+|---|---|
+| `pytest` (34 tests incl. 3 headless app tests with the real model) | 34 passed in the pinned `.venv` (TF 2.20 / Keras 3.15.1) **and** in the system Python (TF 2.18 / Keras 3.6) |
+| `RUN_ME.ps1` from scratch (new `.venv`, pinned requirements) | exit 0; preflight + dataset check + report ran, finished steps skipped; results files byte-identical before/after (MD5) |
+| `scripts/verify_model.py` | 4,107 / 4,107 test predictions reproduced, max probability difference < 0.00001, in both environments |
+| `START_APP.bat` | starts the app; model loads (295,089 parameters) |
+| `scripts/build_report.py`, `RUN_ME.ps1` syntax | OK |
+| Not re-run on purpose | training, the one-time test evaluation, the TFLite study (re-running would change measured latencies) |
+
+## Bugs found and fixed in final testing
+1. **Grad-CAM crashed with the pinned Keras 3.15.1** (`TypeError: list indices must be integers`) because newer Keras returns `model.output` as a
+   list for models saved by Keras 3.6. A fresh install would have had a broken app. Fixed in `src/gradcam.py` (use `model.outputs[0]`).
+2. **App preprocessing differed slightly from evaluation** (PIL resize vs TensorFlow antialiased resize): up to 0.013 in probability, 2 of 4,107
+   test cells changed class. `src/predict.py` now uses the same TensorFlow resize; the app now reproduces evaluation exactly. The TFLite study had
+   used the old loader; its numbers are kept as measured and the report says so.
+3. **The dataset check re-computed the split** and, under scikit-learn 1.9.1, described a different partition (test 4,269) than the one actually
+   used (test 4,107). `scripts/check_dataset.py` now describes the saved split file; `--rebuild-splits` previews a new one.
+4. `run_all.py` re-ran the TFLite study every time (overwriting latencies); it is now skipped when results exist, unless `--force`.
+5. Report: TFLite latency column was empty (wrong JSON key); discussion, dataset section and references completed from the real files.
 
 ## Known limitations (stated in the report)
 - Patient grouping uses a filename heuristic, not the official cell-to-patient CSVs.
 - MobileNetV2 base was frozen (not fine-tuned); pruning was not implemented.
+- 135 possible near-duplicates (dHash) across splits were reported, not removed.
+- The TFLite study used the earlier PIL image loader (see bug 2).
 - The threshold sweep in the report is illustrative (computed on the test set); a deployment threshold should be chosen on validation data.
 - Single dataset, pre-segmented cells, no clinical validation.

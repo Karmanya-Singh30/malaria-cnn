@@ -10,3 +10,9 @@ gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"
+
+[server]
+# local-only deployment: listen on this computer only
+address = "localhost"
+port = 8501
+maxUploadSize = 10

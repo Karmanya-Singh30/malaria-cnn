@@ -45,5 +45,32 @@ Karmanya Singh | PRN 24070126079 | Deep Learning Lab, CA-3
 - **Is 96% good?** Rajaraman et al. [1] report ~0.959 patient-level accuracy with ResNet-50 features; Liang et al. [6] report 97.37% with 10-fold cross-validation, a different protocol, so numbers are not directly comparable. Ours is in the same range with a patient-disjoint test set and a small model.
 - **Why does quantisation not hurt accuracy?** Weights/activations of a small CNN with BN fit well in 8 bits; calibration data was used for full-int8.
 
+## More results questions you should be able to answer
+- **Why is recall (94.4%) lower than precision (98.0%)?** At threshold 0.5 the model is conservative: it rarely calls a healthy cell infected
+  (38 FP) but misses 111 infected cells. Many misses are faint or early-stage parasites, and 50 of them come from one slide (C182) whose
+  staining/imaging differs. Fix for screening: lower the threshold (chosen on validation data), more varied training slides, colour normalisation.
+- **Why did the small CNN beat MobileNetV2?** The baseline's ImageNet base was **frozen** (not fine-tuned) and only 1,281 weights were trained.
+  ImageNet features are for natural photos at 224x224; at 64x64 on stained cells they fit poorly (Keras even warned about the input size).
+  The custom CNN learns all 295k weights for this exact task. A fine-tuned MobileNetV2 might do better; that was not run.
+- **Effect of quantisation?** int8 makes the model ~3.8x smaller than float32 TFLite (301 KiB) with no accuracy loss (0.9635-0.9645 vs 0.9637)
+  and about 2.2-2.6x faster per image on this CPU (0.57 and 0.49 ms vs 1.26 ms). A small BN-normalised CNN has narrow value ranges that fit 8 bits well; full-int8 was calibrated on 200
+  *training* images (never test images).
+- **Why does full-int8 have slightly *higher* accuracy (0.9645)?** Rounding noise flipped a handful of borderline cells the right way. A 0.08 pp
+  difference on 4,107 cells is about 3 images: not a real improvement.
+- **What are the 135 near-duplicates?** Images whose perceptual hash also appears in another split. Small, uniform cell crops often share a hash,
+  so many are false alarms; they were reported, not removed, and are listed as a limitation.
+- **How do you know the app gives the same answers as your evaluation?** `scripts/verify_model.py` re-predicts all 4,107 test cells through the
+  app's code and matches the recorded predictions exactly. (While testing I found and fixed a small resize mismatch, which you can mention as an
+  example of why such checks matter.)
+- **What happens if someone uploads a non-cell image?** The model still outputs a probability: it has no "not a cell" class. That is a known
+  limitation; a real system would need an out-of-distribution check.
+- **Why is the split saved to a file?** So every model is trained/evaluated on the identical partition. Re-computing it with another scikit-learn
+  version gave a different split, which is exactly why the saved file is the source of truth.
+
+## Demo script (2 minutes)
+1. Double-click `START_APP.bat`. 2. Pick `parasitized_1.png` -> Analyse: Parasitized 99.9%, heat map on the purple inclusion.
+3. Pick `uninfected_1.png` -> Uninfected 0.8%, diffuse map. 4. Pick `parasitized_hard_case.png` -> 49.6%, missed at 0.50;
+move the threshold slider to 0.45 -> now Parasitized. Say: "this is the sensitivity/specificity trade-off from the report".
+
 ## Be honest about
 The threshold sweep was computed on the test set for illustration only. Patient grouping is a filename heuristic. No clinical validation.

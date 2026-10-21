@@ -23,14 +23,9 @@
   },
   "unreadable_files": [],
   "split_preview": {
-    "method": "grouped_stratified",
+    "method": "saved_split_file",
+    "split_file": "C:\\Users\\Karmanya\\Downloads\\malaria-cnn (2)\\malaria-cnn\\outputs\\reports\\splits_seed42.csv",
     "seed": 42,
-    "target_ratios": {
-      "train": 0.7,
-      "val": 0.15,
-      "test": 0.15
-    },
-    "group_match_fraction": 1.0,
     "per_split": {
       "train": {
         "n_images": 19036,

@@ -1,7 +1,7 @@
-# Versions below were installed together and the full test-suite + smoke pipeline were run on
-# Python 3.13, Linux x86-64, CPU-only (tensorflow-cpu wheel). The plain `tensorflow` wheel of the same
-# version is the equivalent on Windows/macOS. Native-Windows GPU is unsupported by TensorFlow >= 2.11 (use WSL2).
-# Python 3.11-3.13 should work; pandas 3.x needs >= 3.11.
+# Pinned versions for a fresh install (RUN_ME.ps1 puts them in .venv). Verified 21 Oct 2026 on Windows 11, Python 3.12.4:
+# all tests pass and scripts/verify_model.py reproduces the 4,107 recorded test predictions exactly.
+# The real training run used the system Python instead (TensorFlow 2.18.0, Keras 3.6.0, scikit-learn 1.7.2); the saved model loads in both.
+# On Linux the CPU-only wheel `tensorflow-cpu` of the same version is equivalent. Native-Windows GPU is unsupported by TensorFlow >= 2.11 (use WSL2).
 tensorflow==2.20.0
 keras==3.15.1
 numpy==2.5.4

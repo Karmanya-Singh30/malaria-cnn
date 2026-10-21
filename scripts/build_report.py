@@ -275,18 +275,38 @@ def build(args) -> Path:
     # 5. Methodology
     doc.add_heading("5. Methodology", 1)
     doc.add_heading("5.1 Dataset", 2)
+    doc.add_paragraph(
+        "Source: the NIH/NLM Malaria Cell Images dataset [1,2] of segmented single red-blood-cell crops from Giemsa-stained thin blood smears, "
+        "in two folders, Parasitized and Uninfected. Labels: Uninfected = 0, Parasitized = 1 (the positive class).")
     if ds:
         s = ds.get("summary", ds)
-        doc.add_paragraph(f"Counts discovered by scripts/check_dataset.py: {s.get('n_images')} images; class counts {s.get('class_counts')}; "
-                          f"{s.get('n_groups')} filename-derived patient/slide groups.")
+        cc = s.get("class_counts", {})
+        w, h = s.get("width_min_mean_max", [None] * 3), s.get("height_min_mean_max", [None] * 3)
+        doc.add_paragraph(
+            f"Measured by scripts/check_dataset.py on the downloaded data: {s.get('n_images'):,} readable images ({cc.get('Uninfected', 0):,} Uninfected, "
+            f"{cc.get('Parasitized', 0):,} Parasitized, so the classes are balanced); {len(ds.get('unreadable_files', []))} unreadable files; "
+            f"{s.get('exact_duplicate_files', 0)} exact (MD5) duplicate files; image widths {w[0]}-{w[2]} px (mean {w[1]:.0f}) and heights {h[0]}-{h[2]} px "
+            f"(mean {h[1]:.0f}). Two non-image files (Thumbs.db) were ignored. The filename token ^(C\\d+) matched "
+            f"{100 * s.get('group_match_fraction', 0):.0f}% of files and gave {s.get('n_groups')} patient/slide groups.")
+        sp = ds.get("split_preview", {}).get("per_split", {})
+        if sp:
+            doc.add_paragraph("Table 1. Patient-grouped, class-stratified split (seed 42), from outputs/reports/splits_seed42.csv.")
+            add_table(doc, ["Split", "Images", "Share", "Patient/slide groups", "Uninfected", "Parasitized"], [
+                (k.capitalize(), f"{v['n_images']:,}", f"{100 * v['ratio']:.1f}%", v["n_groups"], f"{v['class_counts']['Uninfected']:,}",
+                 f"{v['class_counts']['Parasitized']:,}") for k, v in sp.items()])
+        nd = ds.get("cross_split_possible_near_duplicates(dhash)")
+        ex = ds.get("cross_split_exact_duplicates_that_would_be_removed")
+        if nd is not None:
+            doc.add_paragraph(
+                f"Leakage checks: {ex} exact duplicates crossed split boundaries (none had to be removed). A perceptual-hash (dHash) check flagged {nd} images "
+                "whose hash also occurs in another split. These are only possible near-duplicates (small, uniform cell crops often share a hash), so they were "
+                "reported and kept, not removed; this is listed as a limitation.")
     else:
-        doc.add_paragraph(f"Dataset statistics: {NM} (run scripts/check_dataset.py on the downloaded NIH data). The dataset is described in [1,2] as 27,558 images; "
-                          "this report does not assert that number until the code has counted it.")
+        doc.add_paragraph(f"Dataset statistics: {NM} (run scripts/check_dataset.py on the downloaded NIH data).")
     doc.add_paragraph(
-        "Labels: Uninfected = 0, Parasitized = 1 (positive class). Splits are 70/15/15 with a fixed seed (42), stratified by class and grouped by the patient/slide "
-        "token at the start of each filename (regex ^(C\\d+)) using StratifiedGroupKFold, so no patient appears in two splits. The NLM site also provides "
-        "cell-to-patient mapping CSVs; the filename heuristic is used instead and must be treated as an approximation. Exact byte-duplicates across splits are removed "
-        "and a dHash near-duplicate check is available.")
+        "Split method: 70/15/15 target ratios, stratified by class and grouped by the patient/slide token at the start of each filename using "
+        "StratifiedGroupKFold (20 folds), so no patient/slide appears in two splits. Ratios are approximate because whole groups are assigned. "
+        "The NLM site also provides official cell-to-patient mapping files; the filename heuristic was used instead and is treated as an approximation.")
     doc.add_heading("5.2 Preprocessing and augmentation", 2)
     doc.add_paragraph(
         f"Images are decoded as RGB, resized to {cfg['data']['image_size']}x{cfg['data']['image_size']} (bilinear, antialiased) and scaled by 1/255 inside the model so that "
@@ -310,6 +330,24 @@ def build(args) -> Path:
         "Metrics: accuracy, precision, recall (sensitivity) and F1 for Parasitized, specificity, ROC-AUC, confusion matrix, parameter count, file size and latency. "
         "TensorFlow Lite variants (float32, dynamic-range int8, float16, full-integer int8) are converted and re-evaluated with real predictions.")
 
+    doc.add_heading("5.5 Training setup", 2)
+    t = cfg["training"]
+    doc.add_paragraph(
+        f"Lightweight CNN: Adam (initial learning rate {t['learning_rate']}), batch size {t['batch_size']}, up to {t['epochs']} epochs, binary cross-entropy, "
+        f"early stopping on validation loss (patience {t['early_stopping_patience']}, best weights restored), ReduceLROnPlateau (factor {t['reduce_lr_factor']}, "
+        f"patience {t['reduce_lr_patience']}, minimum {t['min_learning_rate']}), dropout {cfg['model']['dropout']}, L2 {cfg['model']['l2']}, seed {cfg['seed']}. "
+        "No class weights were needed because the training split is nearly balanced. MobileNetV2 baseline: ImageNet weights with the convolutional base frozen "
+        "(not fine-tuned); only the new sigmoid output layer was trained, with the same 64x64 input, split, optimiser and callbacks. Keras warned that the "
+        "ImageNet weights were created for 224x224 inputs, which is one reason the frozen features fit this task poorly. "
+        "Hyperparameters were fixed in configs/default.yaml before the run; nothing was tuned on the test set.")
+    doc.add_heading("5.6 Implementation (what was built)", 2)
+    doc.add_paragraph(
+        "The method above is implemented as a Python/TensorFlow-Keras code base: data discovery, validation and grouped splitting (src/data_loader.py); a tf.data "
+        "pipeline with in-model preprocessing (src/preprocessing.py); the CNN and baseline (src/model.py); training and single-use test evaluation "
+        "(src/train.py, src/evaluate.py); Grad-CAM (src/gradcam.py); the TFLite study (scripts/convert_tflite.py); a one-command pipeline (run_all.py, RUN_ME.ps1); "
+        "this report generator (scripts/build_report.py); a Streamlit web app (app.py) for local use; and an automated test suite (pytest). "
+        "Every number in Section 6 is read from files written by these scripts during the actual run.")
+
     # 6. Results
     doc.add_heading("6. Results and Discussion", 1)
     if not m:
@@ -325,11 +363,15 @@ def build(args) -> Path:
         ("Model file size (KiB)", f"{m['model_file_size_bytes']/1024:.1f}" if m else NM),
         ("Latency, mean ms/image (batch 1)", _fmt(m["latency"].get("mean_ms")) if m and "mean_ms" in m.get("latency", {}) else NM),
     ]
-    doc.add_paragraph("Table 1. Test-set results of the lightweight CNN.")
+    doc.add_paragraph("Table 2. Test-set results of the lightweight CNN.")
     add_table(doc, ["Metric", "Value"], rows)
     if hw:
         hw_txt = ", ".join(f"{k}: {v}" for k, v in hw.items()) if isinstance(hw, dict) else str(hw)
         doc.add_paragraph(f"Hardware/software for latency and training: {hw_txt}.")
+    if info and info.get("training_seconds"):
+        doc.add_paragraph(
+            f"Training stopped early after {info.get('epochs_run')} of {info.get('epochs_requested', cfg['training']['epochs'])} epochs; the weights from epoch "
+            f"{info.get('best_epoch_by_val_loss')} (lowest validation loss) were kept. Training took {info['training_seconds'] / 60:.0f} minutes on the CPU above.")
     if tm.get("confusion_matrix"):
         cm = tm["confusion_matrix"]
         doc.add_paragraph(f"Confusion matrix on the test set: TN={cm['tn']}, FP={cm['fp']}, FN={cm['fn']}, TP={cm['tp']}. "
@@ -342,6 +384,7 @@ def build(args) -> Path:
     doc.add_heading("6.1 Baseline comparison (MobileNetV2)", 2)
     if b:
         bt = b["test_metrics"]
+        doc.add_paragraph("Table 3. Lightweight CNN vs frozen-base MobileNetV2 on the same test set.")
         add_table(doc, ["Metric", "Lightweight CNN", "MobileNetV2"], [
             ("Accuracy", _fmt(tm.get("accuracy")), _fmt(bt.get("accuracy"))), ("Precision", _fmt(tm.get("precision_parasitized")), _fmt(bt.get("precision_parasitized"))),
             ("Recall", _fmt(tm.get("recall_sensitivity_parasitized")), _fmt(bt.get("recall_sensitivity_parasitized"))), ("F1", _fmt(tm.get("f1_parasitized")), _fmt(bt.get("f1_parasitized"))),
@@ -357,16 +400,35 @@ def build(args) -> Path:
                 rows.append((name, "conversion failed", v["error"][:80], ""))
             else:
                 rows.append((name, f"{v['file_size_bytes']/1024:.1f}", _fmt(v["metrics"].get("accuracy")), _fmt(v.get("latency_median_ms", v.get("latency", {}).get("median_ms")))))
+        doc.add_paragraph("Table 4. TensorFlow Lite variants of the CNN (test set, CPU, batch size 1).")
         add_table(doc, ["Variant", "Size (KiB)", "Test accuracy", "Median latency (ms)"], rows)
         doc.add_paragraph(tflite_discussion(m, tfl))
+        doc.add_paragraph(
+            "Note on measurement: the TFLite study loaded test images through the app's earlier image loader (PIL bilinear resize) rather than the tf.data "
+            "pipeline used for the Keras evaluation. That loader changed probabilities by at most 0.013 and the predicted class of 2 of the 4,107 cells, which "
+            "explains why the float32 TFLite ROC-AUC differs from the Keras value in the fifth decimal place. The loader has since been aligned with the training "
+            "pipeline; the TFLite numbers are reported as they were measured.")
     else:
         doc.add_paragraph(f"TFLite results: {NM} (run scripts/convert_tflite.py after training).")
-    doc.add_heading("6.3 Discussion and limitations", 2)
+    app_shots = sorted(fig.glob("app_screenshot_*.png"))
+    if app_shots:
+        doc.add_heading("6.3 Demonstration application", 2)
+        doc.add_paragraph(
+            "The trained model is served locally by a Streamlit app (app.py, started with START_APP.bat). The user uploads a cell image or picks one of six "
+            "held-out test images, and the app shows the predicted class, the probability against an adjustable threshold, and Grad-CAM. The app resizes images with "
+            "exactly the same operations as the training pipeline; scripts/verify_model.py confirmed that it reproduces all 4,107 recorded test-set probabilities "
+            "(maximum difference below 0.00001) on both TensorFlow 2.18 and 2.20. The screenshots below were captured from the running app (same code and model file) "
+            "in a headless Chromium browser. Figure 10 shows an honest failure case: an infected cell with probability 0.496 is called Uninfected at threshold 0.5 "
+            "and would be caught at 0.45.")
+        for i, shot in enumerate(app_shots, 7):
+            label = shot.stem.replace("app_screenshot_", "").split("_", 1)[-1].replace("_", " ")
+            add_figure(doc, shot, f"Figure {i}. Streamlit app: {label}.", 6.3)
+    doc.add_heading("6.4 Discussion and limitations" if app_shots else "6.3 Discussion and limitations", 2)
     for para in results_discussion(m, b, rep / f"{run}_test_predictions.csv", rep / f"{run}_history.csv"):
         doc.add_paragraph(para)
     doc.add_paragraph(
         "Limitations: a single public dataset of pre-segmented cells (not whole-slide screening); patient grouping relies on a filename heuristic rather than the "
-        "official cell-to-patient files; possible stain/site bias; Grad-CAM is a coarse, model-centric explanation; there is no external or clinical validation, so "
+        "official cell-to-patient files; possible near-duplicates across splits were reported but not removed; the MobileNetV2 base was not fine-tuned; possible stain/site bias; Grad-CAM is a coarse, model-centric explanation; there is no external or clinical validation, so "
         "the system is an educational prototype and not a diagnostic device.")
 
     # 7. Conclusion

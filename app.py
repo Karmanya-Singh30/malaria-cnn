@@ -17,6 +17,8 @@ from PIL import Image
 
 from config import default_run_name, load_config, model_path
 
+SAMPLE_DIR = Path(__file__).resolve().parent / "assets" / "samples"
+
 st.set_page_config(page_title="Malaria cell classifier", page_icon="🔬", layout="wide")
 
 # --------------------------------------------------------------------------- styling
@@ -59,7 +61,6 @@ p.section-note{color:var(--muted); font-size:.95rem; max-width:70ch; margin:0 0 
 .empty b{color:var(--ink); font-family:'Bricolage Grotesque',system-ui,sans-serif; font-size:1.25rem; font-weight:500; display:block; margin-bottom:.4rem;}
 .cam-caption{text-align:center; color:var(--ink); font-weight:500; margin-top:.2rem;}
 .cam-sub{text-align:center; color:var(--muted); font-size:.85rem;}
-.foot{color:var(--muted); font-size:.82rem; margin-top:3rem; padding-top:1rem; border-top:1px solid var(--line); max-width:80ch;}
 div.stButton > button{background:var(--violet); color:#fff; border:0; border-radius:10px; padding:.65rem 1.4rem; font-weight:500;}
 div.stButton > button:hover{background:#4A2D86; color:#fff;}
 div.stButton > button:focus-visible{outline:3px solid #B9A5E6; outline-offset:2px;}
@@ -152,22 +153,33 @@ left, right = st.columns([5, 6], gap="large")
 
 with left:
     upload = st.file_uploader("Cell image (PNG, JPG or JPEG)", type=["png", "jpg", "jpeg"])
-    image = None
+    samples = sorted(SAMPLE_DIR.glob("*.png")) if SAMPLE_DIR.is_dir() else []
+    sample_choice = None
+    if upload is None and samples:
+        names = ["(none)"] + [p.name for p in samples]
+        picked = st.selectbox("...or try a sample cell from the held-out test set", names)
+        if picked != "(none)":
+            sample_choice = SAMPLE_DIR / picked
+    image, image_name, image_bytes = None, None, None
     if upload is not None:
+        image_name, image_bytes = upload.name, upload.getvalue()
+    elif sample_choice is not None:
+        image_name, image_bytes = sample_choice.name, sample_choice.read_bytes()
+    if image_bytes is not None:
         try:
-            image = to_pil(upload.getvalue())
+            image = to_pil(image_bytes)
         except InvalidImageError as exc:
             st.error(f"{exc} Choose a different PNG, JPG or JPEG file.")
+    file_key = f"{image_name}:{len(image_bytes) if image_bytes else 0}"
     if image is not None:
-        file_key = f"{upload.name}:{upload.size}"
         if st.button("Analyse cell", type="primary"):
             st.session_state["analysed"] = file_key
-        st.markdown(field_html(np.asarray(image.convert("RGB")), "Uploaded cell"), unsafe_allow_html=True)
-        st.markdown(f'<div class="field-caption">{upload.name}</div>', unsafe_allow_html=True)
+        st.markdown(field_html(np.asarray(image.convert("RGB")), "Selected cell"), unsafe_allow_html=True)
+        st.markdown(f'<div class="field-caption">{image_name}</div>', unsafe_allow_html=True)
 
 with right:
     explanation = None
-    if image is not None and st.session_state.get("analysed") == f"{upload.name}:{upload.size}":
+    if image is not None and st.session_state.get("analysed") == file_key:
         try:
             with st.spinner("Running the model and Grad-CAM..."):
                 explanation = explain_image(model, image, threshold=threshold)
@@ -175,7 +187,7 @@ with right:
             st.error(f"The analysis failed: {exc}")
 
     if explanation is None:
-        hint = "Upload a cell image on the left, then choose Analyse cell." if image is None else "Choose Analyse cell to run the model."
+        hint = "Upload a cell image (or pick a sample) on the left, then choose Analyse cell." if image is None else "Choose Analyse cell to run the model."
         st.markdown(f'<div class="panel"><div class="empty"><b>No result yet</b>{hint}</div></div>', unsafe_allow_html=True)
     else:
         res = explanation["result"]
@@ -215,7 +227,7 @@ if explanation is not None:
     )
     c1, c2, c3 = st.columns(3, gap="large")
     for column, key, title, sub in (
-        (c1, "original", "Original", "Your uploaded cell"),
+        (c1, "original", "Original", "The selected cell"),
         (c2, "heatmap_rgb", "Heat map", "Grad-CAM importance"),
         (c3, "overlay", "Overlay", "Heat map over the cell"),
     ):
@@ -224,9 +236,3 @@ if explanation is not None:
             st.markdown(f'<div class="cam-caption">{title}</div><div class="cam-sub">{sub}</div>', unsafe_allow_html=True)
     if explanation["result"].is_flat:
         st.info("The heat map is empty: the last convolutional layer found no positive evidence for the explained class.")
-
-st.markdown(
-    '<div class="foot">Educational prototype built for a deep learning lab. It is not a substitute for microscopy, '
-    "laboratory testing or professional diagnosis.</div>",
-    unsafe_allow_html=True,
-)

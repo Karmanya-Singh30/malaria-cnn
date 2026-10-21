@@ -81,11 +81,15 @@ def make_gradcam_heatmap(
         raise GradCAMError(f"Layer {layer_name!r} not found in the model.") from exc
     if len(conv_layer.output.shape) != 4:
         raise GradCAMError(f"Layer {layer_name!r} does not output a 4-D feature map.")
+    # model.outputs[0] (not model.output): newer Keras versions return model.output as a one-element list for
+    # models saved by older versions, which made prob[0, 0] fail with a TypeError.
+    prob_tensor = model.outputs[0]
     try:
         score_tensor = model.get_layer("logits").output
     except ValueError:
-        score_tensor = model.output  # fall back to the output itself
-    grad_model = keras.Model(model.inputs, [conv_layer.output, score_tensor, model.output])
+        score_tensor = prob_tensor  # fall back to the output itself
+    inputs = model.inputs[0] if len(model.inputs) == 1 else model.inputs
+    grad_model = keras.Model(inputs, [conv_layer.output, score_tensor, prob_tensor])
 
     x = tf.convert_to_tensor(arr)
     with tf.GradientTape() as tape:

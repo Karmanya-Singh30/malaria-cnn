@@ -1,15 +1,13 @@
 {
-  "elapsed_minutes": 37.1,
+  "elapsed_minutes": 0.8,
   "dev_fraction": null,
   "steps": {
     "preflight": "ok",
     "check_dataset": "ok",
-    "train_cnn": "ok",
-    "evaluate_cnn": "ok",
-    "tflite": "ok",
-    "baseline_train": "ok",
-    "baseline_evaluate": "ok",
-    "baseline": "ok",
+    "train_cnn": "skipped (already trained; use --force to retrain)",
+    "evaluate_cnn": "skipped (test set already evaluated once; use --force to overwrite)",
+    "tflite": "skipped (already measured; use --force to redo)",
+    "baseline": "skipped (already done)",
     "report": "ok"
   }
 }

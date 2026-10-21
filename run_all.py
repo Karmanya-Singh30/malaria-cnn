@@ -112,7 +112,7 @@ def main() -> int:
         results[name] = "ok" if rc == 0 else f"failed (exit {rc}), see outputs/logs/{name}.log - recorded as incomplete"
         return rc == 0
 
-    ok = required("check_dataset", ["scripts/check_dataset.py", *common, "--near-duplicates"])
+    ok = required("check_dataset", ["scripts/check_dataset.py", *common, "--near-duplicates", *force_extra])
 
     def trained(run: str) -> bool:
         return (REPORTS / f"{run}_run_info.json").is_file() and (MODELS / f"{run}.keras").is_file()
@@ -132,7 +132,10 @@ def main() -> int:
             ok = required("evaluate_cnn", ["-m", "src.evaluate", *common, "--run-name", cnn, *(["--force"] if a.force else [])])
 
     if ok and not a.skip_tflite:
-        optional("tflite", ["scripts/convert_tflite.py", *common, "--run-name", cnn])
+        if (REPORTS / f"{cnn}_tflite_results.json").is_file() and not a.force:
+            results["tflite"] = "skipped (already measured; use --force to redo)"
+        else:
+            optional("tflite", ["scripts/convert_tflite.py", *common, "--run-name", cnn])
     elif a.skip_tflite:
         results["tflite"] = "skipped by option"
 
