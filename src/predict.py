@@ -12,6 +12,8 @@ from src.data_loader import CLASS_NAMES
 
 logger = logging.getLogger(__name__)
 
+MAX_IMAGE_SIDE = 4096   # dataset cells are under 400 px; this only stops oversized/hostile uploads
+
 
 class ModelNotFoundError(FileNotFoundError):
     """The trained model file does not exist."""
@@ -42,8 +44,11 @@ def load_trained_model(path: str | Path):
         raise ModelNotFoundError(
             f"Trained model not found: {path}\nTrain one first: python -m src.train --data-dir <dataset folder>"
         )
+    if path.suffix.lower() != ".keras":
+        # Only the native Keras format is accepted (the app lets the user type a path).
+        raise ModelLoadError(f"Not a .keras model file: {path.name}. Choose the .keras file trained with this project.")
     try:
-        return keras.saving.load_model(path, compile=False)
+        return keras.saving.load_model(path, compile=False, safe_mode=True)
     except Exception as exc:  # noqa: BLE001 - re-raised with context
         raise ModelLoadError(
             f"Could not load {path}: {exc}\nThe file may be corrupted or saved with an incompatible Keras version "
@@ -69,10 +74,14 @@ def to_pil(source: str | Path | Image.Image | bytes) -> Image.Image:
             import io
 
             img = Image.open(io.BytesIO(source))
+        # Checked before decoding (Image.open is lazy), so a small file that expands to a huge image is refused cheaply.
+        if max(img.size) > MAX_IMAGE_SIDE:
+            raise InvalidImageError(f"Image is too large ({img.size[0]} x {img.size[1]} px); "
+                                    f"the limit is {MAX_IMAGE_SIDE} px a side. Use an image of one cell.")
         return img.convert("RGB")
     except InvalidImageError:
         raise
-    except (UnidentifiedImageError, OSError, ValueError) as exc:
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:
         raise InvalidImageError(f"Not a valid image: {exc}") from exc
 
 

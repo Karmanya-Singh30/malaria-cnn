@@ -7,6 +7,7 @@
   --stain:#2A4A93;      /* methylene blue: controls, focus, selection */
   --eosin:#A3264F;      /* Giemsa pink-purple: only a Parasitized call */
   --field:#0E1015;      /* behind cell images */
+  --on-field:#B4B9C4;   /* text on the dark field, both modes (8.5:1+) */
   --track:#EEF0F4;
 
   --font:'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;

@@ -129,3 +129,51 @@
   .bs-plate.settle img{animation:none;}
   .bs-prob, .bs-mark, [class*="st-key-cell_"] button{transition:none;}
 }
+
+/* === refinements: motion + layout fixes (phone tiles, plate alignment, result entrance) === */
+
+/* result column rises in once per reading, Gravity-style stagger */
+@keyframes bs-rise{from{opacity:0; transform:translateY(14px); filter:blur(4px);} to{opacity:1; transform:none; filter:none;}}
+@keyframes bs-fill{from{clip-path:inset(0 100% 0 0);} to{clip-path:inset(0 0 0 0);}}
+@keyframes bs-draw{from{opacity:0; transform:scaleY(.2);} to{opacity:1; transform:none;}}
+.bs-verdict > *, .bs-scale-head, .bs-scale, .bs-ticks, .bs-note, .bs-truth{animation:bs-rise .9s var(--ease) both;}
+.bs-verdict > :nth-child(2){animation-delay:.08s;}
+.bs-scale-head{animation-delay:.16s !important;}
+.bs-scale{animation-delay:.22s !important;}
+.bs-ticks{animation-delay:.26s !important;}
+.bs-truth{animation-delay:.32s !important;}
+.bs-prob{animation:bs-fill 1s var(--ease) .25s both;}
+.bs-mark{animation:bs-draw .6s var(--ease) .4s both;}
+.bs-cams{animation:bs-rise .9s var(--ease) .35s both;}
+.bs-cam-row figure{animation:bs-rise .8s var(--ease) both;}
+.bs-cam-row figure:nth-child(2){animation-delay:.08s;}
+.bs-cam-row figure:nth-child(3){animation-delay:.16s;}
+
+/* skeleton: soft shimmer instead of flat blocks */
+@keyframes bs-shimmer{0%{background-position:-240px 0;} 100%{background-position:calc(100% + 240px) 0;}}
+.bs-sk-plate, .bs-sk-lines span{background:linear-gradient(90deg, var(--paper-2) 0%, #fff 50%, var(--paper-2) 100%) !important; background-size:240px 100% !important; background-repeat:no-repeat !important; animation:bs-shimmer 1.6s linear infinite;}
+
+/* numbers: keep the zero plain in readings (Atkinson's default slashed zero reads odd in large figures) */
+.bs-call, .bs-scale-head b, .bs-explain b, .bs-ticks, .bs-facts dd{font-feature-settings:"zero" 0;}
+
+/* phone: six tiles fit inside the gutter, numbers sit under them, plate centred */
+@media (max-width: 640px){
+  .st-key-tiles [data-testid="stHorizontalBlock"]{gap:6px !important;}
+  .st-key-tiles [data-testid="stColumn"], .st-key-tiles [data-testid="column"]{padding:0 !important;}
+  [class*="st-key-cell_"] button{min-height:0; border-radius:6px !important;}
+  .bs-tile-nums{gap:6px; margin-top:4px; margin-bottom:var(--s3);}
+  .bs-plate{max-width:none; margin:0 auto;}
+  .bs-sk-plate{max-width:none;}
+}
+@media (prefers-reduced-motion: reduce){
+  .bs-verdict > *, .bs-scale-head, .bs-scale, .bs-ticks, .bs-note, .bs-truth, .bs-prob, .bs-mark, .bs-cams, .bs-cam-row figure,
+  .bs-sk-plate, .bs-sk-lines span{animation:none !important;}
+}
+
+/* phone: every tile column takes an equal share and never pushes past the gutter */
+@media (max-width: 640px){
+  .st-key-tiles [data-testid="stHorizontalBlock"] > div{min-width:0 !important; width:0 !important; flex:1 1 0 !important;}
+  .st-key-tiles [data-testid="stVerticalBlock"], .st-key-tiles [data-testid="stElementContainer"]{width:100% !important; min-width:0 !important; margin:0 !important;}
+  .st-key-tiles [data-testid="stHorizontalBlock"]{width:100% !important;}
+}
+.st-key-tiles [data-testid="stHorizontalBlock"]{align-items:flex-start !important;}

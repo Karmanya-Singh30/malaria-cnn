@@ -131,9 +131,7 @@ def facts(rows: list[tuple[str, str]]) -> str:
 
 
 def fine_print() -> str:
-    return ('<p class="bs-fine">Probabilities are the model\'s own and are not calibrated clinical risk. '
-            "Educational prototype from a deep learning lab project by Karmanya Singh, Symbiosis Institute of "
-            "Technology, Pune. It is not a diagnostic device.</p>")
+    return '<p class="bs-fine">Probabilities are the model\'s own and are not calibrated clinical risk.</p>'
 
 
 def tile_css(samples: list[Path]) -> str:

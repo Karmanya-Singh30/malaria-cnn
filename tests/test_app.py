@@ -77,3 +77,14 @@ def test_missing_model_shows_recovery_steps():
     assert not at.exception, at.exception
     html = _html(at)
     assert "The trained model isn't there yet." in html and "RUN_ME.ps1" in html
+
+
+def test_no_footer_disclaimer():
+    # The "educational prototype / not a diagnostic device" footer was removed on purpose; keep it out of the app and web reader.
+    from pathlib import Path
+
+    from src import ui
+
+    web = (Path(__file__).resolve().parents[1] / "web" / "malaria-cell-reader.html").read_text(encoding="utf-8")
+    for text in (ui.fine_print(), web):
+        assert "Educational prototype" not in text and "diagnostic device" not in text

@@ -26,7 +26,18 @@ Re-running skips finished steps; `--force` redoes them (the test set is otherwis
 2. Install the packages once: `powershell -ExecutionPolicy Bypass -File .\RUN_ME.ps1` (creates `.venv`; finished pipeline steps are skipped),
    or `pip install -r requirements.txt` into any Python 3.11-3.13 environment.
 3. Double-click `START_APP.bat` and open <http://localhost:8501>. The app listens **only on this computer** (`.streamlit/config.toml`).
-4. Upload a single-cell PNG/JPG, or pick one of the six real held-out test cells in `assets/samples/` (see its README), then choose **Analyse cell**.
+4. Use the page (one screen, light or dark to match your system):
+   * **Test cells:** click one of the six tiles (real held-out test cells from `assets/samples/`, see its README). The result appears straight away; there is no "Analyse" button.
+   * **Or upload your own image:** a PNG/JPG of one cell, up to 10 MB and 4,096 px a side.
+   * **Reading:** the call (Parasitized / Uninfected), the probability, and a bar with the threshold mark. Drag the slider under the bar (or use the arrow keys)
+     to move the decision threshold, allowed range 0.05-0.95. For the six test cells the known label is shown, so you can see when the model is wrong
+     (tiles 5 and 6 are the two honest errors).
+   * **Where the model looked:** the cell as the model sees it, the Grad-CAM heat map and the overlay.
+   * **About the model:** test-set numbers and model size; expanders **How the network reads a cell** and **Model file** (path to a `.keras` model).
+5. To stop the app, close the `START_APP.bat` window.
+
+**Offline browser version:** open `web/malaria-cell-reader.html` in any browser (no Python needed). It has three tabs: **Reader** (same as the app),
+**Inside the network** (the selected cell through each layer) and **Test results** (confusion matrix and threshold trade-off on the 4,107 test cells).
 
 Check that the installed environment reproduces the recorded results (read-only, takes about a minute):
 `python scripts/verify_model.py` -> should print `same predicted class: 4107` and `OK`.
@@ -113,7 +124,7 @@ python -m src.train --data-dir data/cell_images --model mobilenetv2          # 6
 python -m src.evaluate --run-name malaria_mobilenetv2 --data-dir data/cell_images
 python scripts/convert_tflite.py --run-name malaria_cnn --data-dir data/cell_images   # 7. optional TFLite study
 streamlit run app.py                                                # 8. demo
-python -m pytest -q                                                 # tests (34; app tests need models/malaria_cnn.keras)
+python -m pytest -q                                                 # tests (41; app tests need models/malaria_cnn.keras)
 python scripts/verify_model.py                                      # read-only check: model reproduces the recorded test predictions
 ```
 PowerShell users run the same commands (paths with `/` also work). Useful flags: `--epochs --batch-size --learning-rate --image-size --seed --config`.
@@ -193,4 +204,5 @@ writes "Not yet measured" for anything missing; the four `outputs/figures/app_sc
 ```bash
 python scripts/build_report.py            # -> outputs/reports/CA3_Report_Karmanya_Singh.docx
 ```
+The submitted copies are `outputs/reports/CA3_Report_Karmanya_Singh_IEEE.docx` and `.pdf` (the PDF is exported from the DOCX with Microsoft Word).
 Viva preparation: `docs/VIVA_NOTES.md`. Honest status of every component: `IMPLEMENTATION_STATUS.md`.

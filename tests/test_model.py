@@ -73,3 +73,23 @@ def test_model_save_load_roundtrip_and_errors(small_model, tmp_path, sample_imag
     corrupt.write_bytes(b"corrupt")
     with pytest.raises(ModelLoadError):
         load_trained_model(corrupt)
+
+
+def test_load_rejects_non_keras_files(tmp_path):
+    # The app's "Model file" box takes any path; only native .keras files (loaded in Keras safe mode) are accepted.
+    for name in ("model.h5", "model.pkl", "notes.txt"):
+        f = tmp_path / name
+        f.write_bytes(b"x")
+        with pytest.raises(ModelLoadError, match=r"\.keras"):
+            load_trained_model(f)
+
+
+def test_oversized_upload_rejected_before_decoding():
+    # A 10 MB PNG can decode to hundreds of megapixels; uploads above 4096 px a side are refused.
+    import io
+
+    buf = io.BytesIO()
+    Image.new("RGB", (5000, 8), "white").save(buf, format="PNG")
+    with pytest.raises(InvalidImageError, match="too large"):
+        to_pil(buf.getvalue())
+    assert to_pil(Image.new("RGB", (400, 380))).size == (400, 380)   # normal cell sizes still work
