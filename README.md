@@ -36,7 +36,7 @@ Re-running skips finished steps; `--force` redoes them (the test set is otherwis
    * **About the model:** test-set numbers and model size; expanders **How the network reads a cell** and **Model file** (path to a `.keras` model).
 5. To stop the app, close the `START_APP.bat` window.
 
-**Offline browser version:** open `web/malaria-cell-reader.html` in any browser (no Python needed). It has three tabs: **Reader** (same as the app),
+**Browser version:** try it live at https://karmanya-singh30.github.io/malaria-cnn/ (served from the `gh-pages` branch), or open `web/malaria-cell-reader.html` offline in any browser (no Python needed). Inference runs in your browser with the trained weights; no image is uploaded. It has three tabs: **Reader** (same as the app),
 **Inside the network** (the selected cell through each layer) and **Test results** (confusion matrix and threshold trade-off on the 4,107 test cells).
 
 Check that the installed environment reproduces the recorded results (read-only, takes about a minute):
