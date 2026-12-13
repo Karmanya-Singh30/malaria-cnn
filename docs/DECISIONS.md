@@ -10,7 +10,7 @@
 | 6 | 2 | Treated 44 px as the touch-target size and 4.5:1 as the text contrast floor. | No `.ux-profile.md`; catalog defaults / WCAG 2.1 AA. |
 | 7 | 2 | Left the width/left/blur animations as "nice to have". | Prompt says do not restyle; reduced-motion already disables them. |
 | 8 | 3 | `load_trained_model` now accepts only `.keras` files and loads with `safe_mode=True`. Test added first (`test_load_rejects_non_keras_files`). | The app's "Model file" box takes any typed path. Does not touch weights or inference. Test count is now 39, not 38. |
-| 9 | 5 | Used the Claude built-in browser for click-throughs; bad-file and upload tests feed a file to the uploader with JavaScript. | No playwright-cli; the browser tool has no file picker. |
+| 9 | 5 | Used a built-in browser for click-throughs; bad-file and upload tests feed a file to the uploader with JavaScript. | No playwright-cli; the browser tool has no file picker. |
 | 10 | 5 | Added `<!doctype html>`, `<meta charset="utf-8">`, viewport meta and `<html lang="en">` to `web/malaria-cell-reader.html`. | Without a charset the browser read the file as Windows-1252, so curly quotes showed as "â€œ". Layout checked unchanged at 1280 and 375 px. |
 | 11 | 5 | Reverted `outputs/reports/dataset_report.json` after re-running `check_dataset.py`. | The re-run without `--near-duplicates` dropped the recorded dHash count (135). |
 | 12 | 6 | Removed the "Educational prototype ... not a diagnostic device" sentence from the app fine print and the web reader; kept the calibration note. | Prompt says the footer disclaimer must be gone; the redesign had brought it back. README's top-of-file note left as is (not a footer). |

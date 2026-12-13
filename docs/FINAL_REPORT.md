@@ -21,7 +21,7 @@ Double-click `START_APP.bat`, open <http://localhost:8501>, click a test cell or
 | vectorlab-ux-skills: ux-audit, viewports, reduced-motion, labels | used (installed) |
 | design:accessibility-review | used (installed) |
 | test-driven-development | skipped: not installed, no marketplace match. Tests were still written first by hand. |
-| playwright-cli | skipped: not installed, no marketplace match. Used the built-in browser for click-throughs, and Python Playwright (in Claude's workspace, same code and model) for the report screenshots. |
+| playwright-cli | skipped: not installed, no marketplace match. Used the built-in browser for click-throughs, and Python Playwright (same code and model) for the report screenshots. |
 
 ## Blocked
 Nothing.
@@ -34,7 +34,7 @@ Nothing.
 ## What is left
 Nothing.
 
-## Heads-up: another Claude session worked in this folder at the same time
+## Heads-up: another session worked in this folder at the same time
 Commit `a2d2980` (23:47, session `01UNrNyYnCHY3p8Uz9tgtcB9`, message "Install bench-sheet UI redesign and offline web reader") was **not made by this run**.
 It swept up this run's in-progress edits and also added ~48 lines to `assets/ui/app.css`: entrance animations, a shimmer skeleton, unslashed zeros, and phone tile/plate layout.
 This run did not review those additions. Two things to know:
